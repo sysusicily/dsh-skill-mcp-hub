@@ -105,6 +105,19 @@ export function isRemovableSkillPlace(place: 'user' | 'global' | 'project'): boo
   return place !== 'project'
 }
 
+/**
+ * Shared skill roots read by multiple agents. Their presence alone does not
+ * prove a particular agent is installed, so availability ignores them and the
+ * scanner reads them only for agents that already have an own config or skill
+ * directory on disk.
+ */
+export function isSharedSkillRoot(root: string, ctx: Pick<AgentContext, 'home' | 'agentsHome' | 'cwd'>): boolean {
+  const target = resolve(root)
+  return target === resolve(join(ctx.agentsHome, 'skills'))
+    || target === resolve(join(ctx.cwd, '.agents/skills'))
+    || target === resolve(configDir(ctx.home, 'agents/skills'))
+}
+
 const claude: AgentDefinition = {
   id: 'claude',
   name: 'Claude Code',
@@ -134,7 +147,9 @@ const cursor: AgentDefinition = {
   skillRoots: (ctx) => [
     join(ctx.home, '.cursor/skills'),
     join(ctx.home, '.cursor/skills-cursor'),
+    join(ctx.cwd, '.cursor/skills'),
     join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
     ...mergeExtra(ctx, 'cursor', 'skills'),
   ],
   rootLabel: (ctx) => join(ctx.home, '.cursor/mcp.json'),
@@ -148,7 +163,7 @@ const codebuddy: AgentDefinition = {
   sub: '~/.codebuddy',
   format: 'json',
   mcpFiles: (ctx) => [mcpFile(join(ctx.home, '.codebuddy/mcp.json')), mcpFile(join(ctx.cwd, '.codebuddy/mcp.json')), ...extraMcpFiles(ctx, 'codebuddy')],
-  skillRoots: (ctx) => [join(ctx.home, '.codebuddy/skills'), ...mergeExtra(ctx, 'codebuddy', 'skills')],
+  skillRoots: (ctx) => [join(ctx.home, '.codebuddy/skills'), join(ctx.cwd, '.codebuddy/skills'), ...mergeExtra(ctx, 'codebuddy', 'skills')],
   rootLabel: (ctx) => join(ctx.home, '.codebuddy/mcp.json'),
 }
 
@@ -164,7 +179,7 @@ const workbuddy: AgentDefinition = {
     mcpFile(join(ctx.home, '.workbuddy/connectors.json')),
     ...extraMcpFiles(ctx, 'workbuddy'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.workbuddy/skills'), ...mergeExtra(ctx, 'workbuddy', 'skills')],
+  skillRoots: (ctx) => [join(ctx.home, '.workbuddy/skills'), join(ctx.cwd, '.workbuddy/skills'), ...mergeExtra(ctx, 'workbuddy', 'skills')],
   rootLabel: (ctx) => join(ctx.home, '.workbuddy/mcp.json'),
 }
 
@@ -182,7 +197,13 @@ const codex: AgentDefinition = {
     sharedFile(join(ctx.cwd, '.codex/config.toml')),
     ...extraMcpFiles(ctx, 'codex'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.codex/skills'), ...mergeExtra(ctx, 'codex', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.codex/skills'),
+    join(ctx.cwd, '.codex/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'codex', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.codex/config.toml'),
 }
 
@@ -204,7 +225,13 @@ const opencode: AgentDefinition = {
     sharedFile(join(ctx.cwd, '.opencode/opencode.json')),
     ...extraMcpFiles(ctx, 'opencode'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.config/opencode/skills'), ...mergeExtra(ctx, 'opencode', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.config/opencode/skills'),
+    join(ctx.cwd, '.opencode/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'opencode', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.config/opencode/opencode.json'),
 }
 
@@ -221,20 +248,29 @@ const antigravity: AgentDefinition = {
   name: 'Antigravity',
   short: 'AG',
   color: '#5b6ee1',
-  sub: '~/.gemini/config',
+  sub: '~/.gemini/antigravity',
   format: 'json',
   mcpFiles: (ctx) => [
+    mcpFile(join(ctx.home, '.gemini/antigravity/mcp_config.json')),
     mcpFile(join(ctx.home, '.gemini/config/mcp_config.json')),
     mcpFile(join(ctx.cwd, '.agents/mcp_config.json')),
     ...extraMcpFiles(ctx, 'antigravity'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.gemini/config/skills'), ...mergeExtra(ctx, 'antigravity', 'skills')],
-  rootLabel: (ctx) => join(ctx.home, '.gemini/config/mcp_config.json'),
+  skillRoots: (ctx) => [
+    join(ctx.home, '.gemini/antigravity/skills'),
+    join(ctx.home, '.gemini/antigravity/global_skills'),
+    join(ctx.home, '.gemini/config/skills'),
+    join(ctx.cwd, '.agent/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'antigravity', 'skills'),
+  ],
+  rootLabel: (ctx) => join(ctx.home, '.gemini/antigravity/mcp_config.json'),
 }
 
 const gemini: AgentDefinition = {
   id: 'gemini',
-  name: 'Gemini CLI',
+  name: 'Gemini',
   short: 'GM',
   color: '#3c7a9e',
   sub: '~/.gemini',
@@ -244,7 +280,13 @@ const gemini: AgentDefinition = {
     sharedFile(join(ctx.cwd, '.gemini/settings.json')),
     ...extraMcpFiles(ctx, 'gemini'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.gemini/skills'), join(ctx.cwd, '.gemini/skills'), ...mergeExtra(ctx, 'gemini', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.gemini/skills'),
+    join(ctx.cwd, '.gemini/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'gemini', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.gemini/settings.json'),
 }
 
@@ -260,7 +302,12 @@ const openclaw: AgentDefinition = {
     sharedFile(join(ctx.home, '.openclaw/openclaw.json')),
     ...extraMcpFiles(ctx, 'openclaw'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.openclaw/skills'), ...mergeExtra(ctx, 'openclaw', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.openclaw/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'openclaw', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.openclaw/openclaw.json'),
 }
 
@@ -276,7 +323,13 @@ const copilot: AgentDefinition = {
     mcpFile(join(ctx.cwd, '.github/mcp.json')),
     ...extraMcpFiles(ctx, 'copilot'),
   ],
-  skillRoots: (ctx) => [...mergeExtra(ctx, 'copilot', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.copilot/skills'),
+    join(ctx.cwd, '.github/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'copilot', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.copilot/mcp-config.json'),
 }
 
@@ -292,7 +345,13 @@ const kiro: AgentDefinition = {
     mcpFile(join(ctx.cwd, '.kiro/settings/mcp.json')),
     ...extraMcpFiles(ctx, 'kiro'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.kiro/skills'), join(ctx.cwd, '.kiro/skills'), ...mergeExtra(ctx, 'kiro', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.kiro/skills'),
+    join(ctx.cwd, '.kiro/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'kiro', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.kiro/settings/mcp.json'),
 }
 
@@ -308,7 +367,11 @@ const droid: AgentDefinition = {
     mcpFile(join(ctx.cwd, '.factory/mcp.json')),
     ...extraMcpFiles(ctx, 'droid'),
   ],
-  skillRoots: (ctx) => [...mergeExtra(ctx, 'droid', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.factory/skills'),
+    join(ctx.cwd, '.factory/skills'),
+    ...mergeExtra(ctx, 'droid', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.factory/mcp.json'),
 }
 
@@ -342,7 +405,14 @@ const crush: AgentDefinition = {
     sharedFile(join(ctx.cwd, '.crushrc')),
     ...extraMcpFiles(ctx, 'crush'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.config/crush/skills'), join(ctx.cwd, '.crush/skills'), ...mergeExtra(ctx, 'crush', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.config/crush/skills'),
+    join(ctx.cwd, '.crush/skills'),
+    configDir(ctx.home, 'agents/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'crush', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.config/crush/crush.json'),
 }
 
@@ -358,7 +428,13 @@ const amp: AgentDefinition = {
     sharedFile(join(ctx.cwd, '.amp/settings.json')),
     ...extraMcpFiles(ctx, 'amp'),
   ],
-  skillRoots: (ctx) => [...mergeExtra(ctx, 'amp', 'skills')],
+  skillRoots: (ctx) => [
+    configDir(ctx.home, 'amp/skills'),
+    configDir(ctx.home, 'agents/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'amp', 'skills'),
+  ],
   rootLabel: (ctx) => configDir(ctx.home, 'amp/settings.json'),
 }
 
@@ -374,7 +450,13 @@ const junie: AgentDefinition = {
     mcpFile(join(ctx.cwd, '.junie/mcp/mcp.json')),
     ...extraMcpFiles(ctx, 'junie'),
   ],
-  skillRoots: (ctx) => [...mergeExtra(ctx, 'junie', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.junie/skills'),
+    join(ctx.cwd, '.junie/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'junie', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.junie/mcp/mcp.json'),
 }
 
@@ -390,7 +472,13 @@ const grok: AgentDefinition = {
     sharedFile(join(ctx.cwd, '.grok/config.toml')),
     ...extraMcpFiles(ctx, 'grok'),
   ],
-  skillRoots: (ctx) => [...mergeExtra(ctx, 'grok', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.grok/skills'),
+    join(ctx.cwd, '.grok/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'grok', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.grok/config.toml'),
 }
 
@@ -426,7 +514,15 @@ const kilo: AgentDefinition = {
     sharedFile(join(ctx.cwd, 'kilo.json')),
     ...extraMcpFiles(ctx, 'kilo'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.kilo/skills'), join(ctx.cwd, '.kilo/skills'), ...mergeExtra(ctx, 'kilo', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.kilo/skills'),
+    join(ctx.home, '.kilocode/skills'),
+    join(ctx.cwd, '.kilo/skills'),
+    join(ctx.cwd, '.kilocode/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'kilo', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.config/kilo/kilo.json'),
 }
 
@@ -458,7 +554,16 @@ const kimi: AgentDefinition = {
     mcpFile(join(ctx.cwd, '.kimi-code/mcp.json')),
     ...extraMcpFiles(ctx, 'kimi'),
   ],
-  skillRoots: (ctx) => [join(ctx.home, '.kimi-code/skills'), join(ctx.cwd, '.kimi-code/skills'), ...mergeExtra(ctx, 'kimi', 'skills')],
+  skillRoots: (ctx) => [
+    join(ctx.home, '.kimi/skills'),
+    join(ctx.home, '.kimi-code/skills'),
+    join(ctx.cwd, '.kimi/skills'),
+    join(ctx.cwd, '.kimi-code/skills'),
+    configDir(ctx.home, 'agents/skills'),
+    join(ctx.agentsHome, 'skills'),
+    join(ctx.cwd, '.agents/skills'),
+    ...mergeExtra(ctx, 'kimi', 'skills'),
+  ],
   rootLabel: (ctx) => join(ctx.home, '.kimi-code/mcp.json'),
 }
 

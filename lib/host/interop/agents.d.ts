@@ -52,6 +52,13 @@ export declare function defaultAgentContext(extra?: AgentContext['extra']): Agen
 export declare function skillPlace(path: string, ctx: Pick<AgentContext, 'home' | 'agentsHome' | 'cwd'>): 'user' | 'global' | 'project';
 /** User-level skills and the global `~/.agents` library can be uninstalled. */
 export declare function isRemovableSkillPlace(place: 'user' | 'global' | 'project'): boolean;
+/**
+ * Shared skill roots read by multiple agents. Their presence alone does not
+ * prove a particular agent is installed, so availability ignores them and the
+ * scanner reads them only for agents that already have an own config or skill
+ * directory on disk.
+ */
+export declare function isSharedSkillRoot(root: string, ctx: Pick<AgentContext, 'home' | 'agentsHome' | 'cwd'>): boolean;
 /** Every external agent, in sidebar order; DSH is presented by the Host itself. */
 export declare const EXTERNAL_AGENTS: readonly AgentDefinition[];
 /** DSH's own presentation. */

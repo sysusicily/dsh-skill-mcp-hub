@@ -6,7 +6,7 @@
 import { join } from 'node:path'
 import type { AgentId } from '../../shared/types.js'
 import { exists, MAX_CONFIG_BYTES, mtimeOf, readFileIfPresent } from '../util.js'
-import { EXTERNAL_AGENTS, type AgentContext } from './agents.js'
+import { EXTERNAL_AGENTS, isSharedSkillRoot, type AgentContext } from './agents.js'
 import { parseConfigText, sniffFormat, type NormalizedServer } from './parse-config.js'
 import { scanSkillRoots, type ScannedSkill } from './skills.js'
 
@@ -118,11 +118,24 @@ export class ExternalScanner {
         for (const server of result.servers) mcp.push({ agent: definition.id, file: source.path, server })
       }
       const roots = definition.skillRoots(this.context)
-      if (roots.length > 0) {
-        const scan = await scanSkillRoots(roots)
-        warnings.push(...scan.warnings)
-        for (const isAvailable of scan.available.values()) agentAvailable = agentAvailable || isAvailable
-        for (const skill of scan.skills.values()) skills.push({ agent: definition.id, skill })
+      const ownRoots = roots.filter(root => !isSharedSkillRoot(root, this.context))
+      const sharedRoots = roots.filter(root => isSharedSkillRoot(root, this.context))
+      if (ownRoots.length > 0) {
+        const ownScan = await scanSkillRoots(ownRoots)
+        warnings.push(...ownScan.warnings)
+        for (const isAvailable of ownScan.available.values()) agentAvailable = agentAvailable || isAvailable
+        if (agentAvailable && sharedRoots.length > 0) {
+          const sharedScan = await scanSkillRoots(sharedRoots)
+          warnings.push(...sharedScan.warnings)
+          for (const [key, skill] of sharedScan.skills) {
+            if (!ownScan.skills.has(key)) ownScan.skills.set(key, skill)
+          }
+        }
+        for (const skill of ownScan.skills.values()) skills.push({ agent: definition.id, skill })
+      } else if (agentAvailable && sharedRoots.length > 0) {
+        const sharedScan = await scanSkillRoots(sharedRoots)
+        warnings.push(...sharedScan.warnings)
+        for (const skill of sharedScan.skills.values()) skills.push({ agent: definition.id, skill })
       }
       available[definition.id] = agentAvailable
     }

@@ -14,7 +14,7 @@ import {
   bodyExcerpt, parseSkillDocument, scanSkillRoot, scanSkillRoots,
 } from '../src/host/interop/skills.js'
 import { ExternalScanner } from '../src/host/interop/scan.js'
-import type { AgentContext } from '../src/host/interop/agents.js'
+import { EXTERNAL_AGENTS, type AgentContext } from '../src/host/interop/agents.js'
 
 let workspace: string
 let home: string
@@ -418,6 +418,50 @@ command = "vibe-mcp"
     })
     expect(scan.mcp.find(entry => entry.server.name === 'kiroServer')?.server.enabled).toBe(false)
     expect(scan.skills.map(entry => entry.skill.name)).toEqual(['trae-skill'])
+  })
+
+  it('names Gemini without CLI and scans Antigravity, Gemini and other agents skill roots', async () => {
+    expect(EXTERNAL_AGENTS.find(agent => agent.id === 'gemini')?.name).toBe('Gemini')
+
+    await write(join(home, '.gemini/antigravity/skills/agy-skill/SKILL.md'), '---\nname: agy-skill\n---\nbody')
+    await write(join(home, '.gemini/skills/gemini-skill/SKILL.md'), '---\nname: gemini-skill\n---\nbody')
+    await write(join(agentsHome, 'skills/shared-skill/SKILL.md'), '---\nname: shared-skill\n---\nbody')
+    await write(join(home, '.copilot/skills/copilot-skill/SKILL.md'), '---\nname: copilot-skill\n---\nbody')
+    await write(join(home, '.factory/skills/droid-skill/SKILL.md'), '---\nname: droid-skill\n---\nbody')
+    await write(join(home, '.config/amp/skills/amp-skill/SKILL.md'), '---\nname: amp-skill\n---\nbody')
+    await write(join(home, '.junie/skills/junie-skill/SKILL.md'), '---\nname: junie-skill\n---\nbody')
+    await write(join(home, '.grok/skills/grok-skill/SKILL.md'), '---\nname: grok-skill\n---\nbody')
+    await write(join(home, '.kimi/skills/kimi-skill/SKILL.md'), '---\nname: kimi-skill\n---\nbody')
+    await write(join(home, '.kilocode/skills/kilo-legacy/SKILL.md'), '---\nname: kilo-legacy\n---\nbody')
+    await write(join(cwd, '.cursor/skills/cursor-local/SKILL.md'), '---\nname: cursor-local\n---\nbody')
+    await write(join(cwd, '.codebuddy/skills/cb-local/SKILL.md'), '---\nname: cb-local\n---\nbody')
+    await write(join(cwd, '.workbuddy/skills/wb-local/SKILL.md'), '---\nname: wb-local\n---\nbody')
+    await write(join(cwd, '.codex/skills/codex-local/SKILL.md'), '---\nname: codex-local\n---\nbody')
+    await write(join(cwd, '.opencode/skills/oc-local/SKILL.md'), '---\nname: oc-local\n---\nbody')
+
+    const scan = await new ExternalScanner(context()).scan()
+    expect(scan.warnings).toEqual([])
+    expect(scan.available.antigravity).toBe(true)
+    expect(scan.available.gemini).toBe(true)
+    // Shared ~/.agents/skills must not mark uninstalled agents available.
+    expect(scan.available.openclaw).toBe(false)
+    expect(scan.available.kiro).toBe(false)
+
+    const byAgent = (agent: string) => scan.skills.filter(entry => entry.agent === agent).map(entry => entry.skill.name).sort()
+    expect(byAgent('antigravity')).toEqual(['agy-skill', 'shared-skill'])
+    expect(byAgent('gemini')).toEqual(['gemini-skill', 'shared-skill'])
+    expect(byAgent('copilot')).toEqual(['copilot-skill', 'shared-skill'])
+    expect(byAgent('droid')).toEqual(['droid-skill'])
+    expect(byAgent('amp')).toEqual(['amp-skill', 'shared-skill'])
+    expect(byAgent('junie')).toEqual(['junie-skill', 'shared-skill'])
+    expect(byAgent('grok')).toEqual(['grok-skill', 'shared-skill'])
+    expect(byAgent('kimi')).toEqual(['kimi-skill', 'shared-skill'])
+    expect(byAgent('kilo')).toEqual(['kilo-legacy', 'shared-skill'])
+    expect(byAgent('cursor')).toEqual(['cursor-local', 'shared-skill'])
+    expect(byAgent('codebuddy')).toEqual(['cb-local'])
+    expect(byAgent('workbuddy')).toEqual(['wb-local'])
+    expect(byAgent('codex')).toEqual(['codex-local', 'shared-skill'])
+    expect(byAgent('opencode')).toEqual(['oc-local', 'shared-skill'])
   })
 
   it('honors configured extra paths and finds one server or skill', async () => {

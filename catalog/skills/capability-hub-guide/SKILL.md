@@ -17,5 +17,5 @@ description: 使用能力中心查看、引入、启停与卸载 DSH 的 MCP 和
 ## 边界
 
 - 所有写入只发生在 DSH 的 profile 与 `$DSH_HOME/skills`。
-- 其它 Agent（Claude Code、Cursor、CodeBuddy、WorkBuddy、Codex、OpenCode、Antigravity、Gemini CLI、OpenClaw、GitHub Copilot CLI、Kiro、Factory Droid、Cline CLI、Crush、Amp、Junie、Grok Build、Mistral Vibe、Kilo Code、Qwen Code、Kimi Code、Trae、Qoder）的配置只读。
+- 其它 Agent（Claude Code、Cursor、CodeBuddy、WorkBuddy、Codex、OpenCode、Antigravity、Gemini、OpenClaw、GitHub Copilot CLI、Kiro、Factory Droid、Cline CLI、Crush、Amp、Junie、Grok Build、Mistral Vibe、Kilo Code、Qwen Code、Kimi Code、Trae、Qoder）的配置只读。
 - 敏感值在页面与导出中始终显示为掩码或 `${credential:REF}` 占位符。
