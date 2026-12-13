@@ -2,7 +2,7 @@
  * Read-only skill discovery for other agents. Only `SKILL.md` bundles and flat
  * `.md` files directly under a known root are read; nothing recurses further.
  */
-import { readdir, realpath, stat } from 'node:fs/promises'
+import { lstat, readdir, realpath, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { isSkillName, normalizeSkillKey } from '../../shared/keys.js'
@@ -157,7 +157,8 @@ export async function scanSkillRoot(root: string, skillName?: string): Promise<S
   const warnings: string[] = []
   let available = false
   try {
-    await stat(root)
+    const info = await lstat(root)
+    if (info.isSymbolicLink() || !info.isDirectory()) return { root, skills, warnings, available }
     available = true
   } catch {
     return { root, skills, warnings, available }

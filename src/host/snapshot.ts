@@ -87,7 +87,9 @@ function externalMcpItem(agent: AgentView, file: string, server: NormalizedServe
  * enablement and MCP-style edits stay off.
  */
 function externalSkillItem(agent: AgentView, skill: ScannedSkill, ctx: AgentContext): CapabilityItem {
-  const removable = isRemovableSkillPlace(skillPlace(skill.root, ctx))
+  const place = skillPlace(skill.root, ctx)
+  const removable = isRemovableSkillPlace(place)
+  const sourceLabel = place === 'global' ? '全局' : agent.name
   return {
     key: capabilityKey('skill', skill.name),
     kind: 'skill',
@@ -95,7 +97,7 @@ function externalSkillItem(agent: AgentView, skill: ScannedSkill, ctx: AgentCont
     description: skill.description.length > 0 ? skill.description : '未提供描述',
     status: 'configured',
     source: skill.path,
-    sourceLabel: agent.name,
+    sourceLabel,
     owner: agent.id,
     target: skill.path,
     tools: [],

@@ -58,7 +58,7 @@ export declare function isRemovableSkillPlace(place: 'user' | 'global' | 'projec
  * scanner reads them only for agents that already have an own config or skill
  * directory on disk.
  */
-export declare function isSharedSkillRoot(root: string, ctx: Pick<AgentContext, 'home' | 'agentsHome' | 'cwd'>): boolean;
+export declare function isSharedSkillRoot(root: string, ctx: Pick<AgentContext, 'home' | 'agentsHome'>): boolean;
 /** Every external agent, in sidebar order; DSH is presented by the Host itself. */
 export declare const EXTERNAL_AGENTS: readonly AgentDefinition[];
 /** DSH's own presentation. */

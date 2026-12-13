@@ -311,7 +311,7 @@ function SkillOverview({ item, place, places, ownerName, showCatalog, onCopy }: 
           <Kv term="标识"><span className="ch-mono">{item.key}</span></Kv>
           <Kv term="来源">
             {several ? places.map(entry => entry.sourceLabel).join(' · ') : (place.sourceLabel || place.source || '—')}
-            {!several && ownerName !== undefined ? ` · ${ownerName}` : ''}
+            {!several && ownerName !== undefined && ownerName !== place.sourceLabel ? ` · ${ownerName}` : ''}
           </Kv>
           <Kv term="最近更新">{updatedText(item)}</Kv>
         </dl>
@@ -470,7 +470,7 @@ export function Drawer({ state, store, width = 468 }: {
                   <Kv term="最近更新">{updatedText(item)}</Kv>
                   <Kv term="来源">
                     {item.sourceLabel || item.source || '—'}
-                    {agentForOwner !== undefined ? ` · ${agentForOwner.name}` : ''}
+                    {agentForOwner !== undefined && agentForOwner.name !== item.sourceLabel ? ` · ${agentForOwner.name}` : ''}
                   </Kv>
                 </dl>
               </Section>

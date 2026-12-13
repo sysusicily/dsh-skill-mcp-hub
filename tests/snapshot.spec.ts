@@ -166,6 +166,22 @@ describe('SnapshotBuilder', () => {
     expect(local?.managed.readOnlyReason).toBe('project')
   })
 
+  it('labels skills scanned from the global ~/.agents root as 全局', async () => {
+    const snapshot = await builder(externalScan({
+      skills: [{
+        agent: 'antigravity',
+        skill: {
+          name: 'browser-act', description: '', path: '/home/u/.agents/skills/browser-act/SKILL.md',
+          source: 'directory', modelInvocable: true, userInvocable: true, bodyExcerpt: '',
+          mtime: 1, root: '/home/u/.agents/skills',
+        },
+      }],
+    })).build()
+    const item = snapshot.items.find(entry => entry.key === 'skill:browser-act')
+    expect(item?.sourceLabel).toBe('全局')
+    expect(item?.owner).toBe('antigravity')
+  })
+
   it('folds duplicates contributed by two external agents without losing scopes', async () => {
     const snapshot = await builder(externalScan({
       mcp: [

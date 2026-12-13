@@ -424,8 +424,13 @@ command = "vibe-mcp"
     expect(EXTERNAL_AGENTS.find(agent => agent.id === 'gemini')?.name).toBe('Gemini')
 
     await write(join(home, '.gemini/antigravity/skills/agy-skill/SKILL.md'), '---\nname: agy-skill\n---\nbody')
+    await write(join(home, '.gemini/antigravity/builtin/skills/agy-builtin/SKILL.md'), '---\nname: agy-builtin\n---\nbody')
     await write(join(home, '.gemini/skills/gemini-skill/SKILL.md'), '---\nname: gemini-skill\n---\nbody')
     await write(join(agentsHome, 'skills/shared-skill/SKILL.md'), '---\nname: shared-skill\n---\nbody')
+    // Workspace `.agents/skills` belongs to the current project, not external agents — even via a `.claude/skills` symlink.
+    await write(join(cwd, '.agents/skills/project-only/SKILL.md'), '---\nname: project-only\n---\nbody')
+    await mkdir(join(cwd, '.claude'), { recursive: true })
+    await symlink(join(cwd, '.agents/skills'), join(cwd, '.claude/skills'), 'dir')
     await write(join(home, '.copilot/skills/copilot-skill/SKILL.md'), '---\nname: copilot-skill\n---\nbody')
     await write(join(home, '.factory/skills/droid-skill/SKILL.md'), '---\nname: droid-skill\n---\nbody')
     await write(join(home, '.config/amp/skills/amp-skill/SKILL.md'), '---\nname: amp-skill\n---\nbody')
@@ -446,9 +451,11 @@ command = "vibe-mcp"
     // Shared ~/.agents/skills must not mark uninstalled agents available.
     expect(scan.available.openclaw).toBe(false)
     expect(scan.available.kiro).toBe(false)
+    expect(scan.skills.some(entry => entry.skill.name === 'project-only')).toBe(false)
 
     const byAgent = (agent: string) => scan.skills.filter(entry => entry.agent === agent).map(entry => entry.skill.name).sort()
-    expect(byAgent('antigravity')).toEqual(['agy-skill', 'shared-skill'])
+    expect(byAgent('antigravity')).toEqual(['agy-builtin', 'agy-skill', 'shared-skill'])
+    expect(byAgent('claude')).toEqual([])
     expect(byAgent('gemini')).toEqual(['gemini-skill', 'shared-skill'])
     expect(byAgent('copilot')).toEqual(['copilot-skill', 'shared-skill'])
     expect(byAgent('droid')).toEqual(['droid-skill'])
