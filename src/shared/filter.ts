@@ -99,6 +99,15 @@ export interface StatCard {
  */
 export type CapabilityReach = 'agent' | 'global'
 
+/**
+ * Skill list groups, in display order.
+ * Built-in skills ship with the product. Agent skills were installed into that
+ * agent's own directory. Global skills live in `~/.agents/skills`.
+ */
+export type SkillOrigin = 'builtin' | 'agent' | 'global'
+
+const SKILL_ORIGIN_RANK: Record<SkillOrigin, number> = { builtin: 0, agent: 1, global: 2 }
+
 /** MCP rows this agent did not write: bundle/profile layers and inherited manager config. */
 const GLOBAL_MCP_SOURCES = new Set(['profile-dsh', 'dsh-config'])
 
@@ -146,6 +155,67 @@ export function partitionReach(items: CapabilityItem[]): { agent: CapabilityItem
     else agent.push(item)
   }
   return { agent, global }
+}
+
+/** The skill copy the open view is classifying. */
+function skillCopy(item: CapabilityItem, view: Pick<ViewFilter, 'scope' | 'agent'>): { source: string; sourceLabel: string; path: string } {
+  const fallback = {
+    source: item.skill?.source ?? item.source,
+    sourceLabel: item.sourceLabel,
+    path: item.skill?.path ?? item.target,
+  }
+  const places = item.skillPlaces
+  if (places === undefined || places.length === 0 || (view.scope === 'other' && view.agent === 'all')) return fallback
+  const agent = view.scope === 'other' ? view.agent : 'dsh'
+  const place = places.find(entry => entry.agent === agent)
+  if (place === undefined) return fallback
+  return {
+    source: place.skill?.source ?? fallback.source,
+    sourceLabel: place.sourceLabel,
+    path: place.skill?.path ?? place.target,
+  }
+}
+
+/**
+ * Which skill group this row belongs to in the open view.
+ * A specific agent uses that agent's copy, so a built-in stays in 内置 even
+ * when another agent has its own install of the same name.
+ * @param item - capability. MCP rows are not skill groups; callers skip them.
+ * @param view - sidebar scope and selected agent.
+ * @returns `builtin`, `agent`, or `global`.
+ */
+export function skillOrigin(item: CapabilityItem, view: Pick<ViewFilter, 'scope' | 'agent'>): SkillOrigin {
+  const copy = skillCopy(item, view)
+  if (copy.source === 'bundled' || copy.source === 'builtin' || copy.sourceLabel.endsWith('· 内置') || copy.sourceLabel.includes('Bundled')) {
+    return 'builtin'
+  }
+  if (copy.source === 'user-agents' || copy.sourceLabel === '全局' || copy.sourceLabel === 'AGENTS · User' || isUserAgentsSkillPath(copy.path)) {
+    return 'global'
+  }
+  return 'agent'
+}
+
+/**
+ * Split skills into built-in, this agent, and global, preserving order.
+ * @param items - already filtered. Non-skills are ignored.
+ * @param view - sidebar scope and selected agent.
+ * @returns the three groups.
+ */
+export function partitionSkillOrigin(
+  items: readonly CapabilityItem[],
+  view: Pick<ViewFilter, 'scope' | 'agent'>,
+): { builtin: CapabilityItem[]; agent: CapabilityItem[]; global: CapabilityItem[] } {
+  const builtin: CapabilityItem[] = []
+  const agent: CapabilityItem[] = []
+  const global: CapabilityItem[] = []
+  for (const item of items) {
+    if (item.kind !== 'skill') continue
+    const origin = skillOrigin(item, view)
+    if (origin === 'builtin') builtin.push(item)
+    else if (origin === 'global') global.push(item)
+    else agent.push(item)
+  }
+  return { builtin, agent, global }
 }
 
 /** Default filter state used by the page. */
@@ -223,11 +293,15 @@ export function visibleItems(items: CapabilityItem[], filter: ViewFilter): Capab
     if (query.length > 0 && !haystack(item).includes(query)) return false
     return true
   })
-  if (filter.sort === 'name') {
-    found.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-  } else if (filter.sort === 'status') {
-    found.sort((a, b) => STATUS_LABEL[a.status].localeCompare(STATUS_LABEL[b.status], 'zh-CN'))
-  }
+  found.sort((left, right) => {
+    if (filter.type === 'skill') {
+      const rank = SKILL_ORIGIN_RANK[skillOrigin(left, filter)] - SKILL_ORIGIN_RANK[skillOrigin(right, filter)]
+      if (rank !== 0) return rank
+    }
+    if (filter.sort === 'name') return left.name.localeCompare(right.name, 'zh-CN')
+    if (filter.sort === 'status') return STATUS_LABEL[left.status].localeCompare(STATUS_LABEL[right.status], 'zh-CN')
+    return 0
+  })
   return found
 }
 

@@ -191,7 +191,7 @@ function ScopeRow({ agent, item, pending, store }: {
     : externalUninstall
       ? `从 ${agent.name} 卸载`
       : on && skill
-        ? '项目里的 Skill 不能卸载'
+        ? uninstallBlockedReason(item, agent.id)
         : READ_ONLY_HINT
   return (
     <div className="ch-matrix-row">
@@ -250,7 +250,9 @@ function StatusNotes({ item, installed, ownerName }: {
           <Icon name="info" />
           <div>
             {item.kind === 'skill'
-              ? `这项能力当前只在 ${ownerName ?? item.sourceLabel} 中安装。可以卸载这一份 Skill；该 Agent 的 MCP 配置仍只读。`
+              ? canUninstall(item)
+                ? `这项能力当前只在 ${ownerName ?? item.sourceLabel} 中安装。可以卸载这一份 Skill；该 Agent 的 MCP 配置仍只读。`
+                : `这项能力当前只在 ${ownerName ?? item.sourceLabel} 中安装。${uninstallBlockedReason(item)}`
               : `这项能力当前只在 ${ownerName ?? item.sourceLabel} 中安装。${DSH_ONLY_HINT}。`}
           </div>
         </div>
@@ -546,7 +548,7 @@ export function Drawer({ state, store, width = 468 }: {
         {tab === 'scope' ? (
           <Section title="安装位置">
             <p className="ch-scope-lead">
-              同名能力在每个 Agent 里各自生效。安装只写入 DeepSeek Harness。Skill 可以从已安装的 Agent 卸载，DSH Bundled 除外；其它 Agent 的 MCP 配置只读。
+              同名能力在每个 Agent 里各自生效。安装只写入 DeepSeek Harness。用户安装的 Skill 可以从对应 Agent 卸载，DSH Bundled 和各 Agent 自带的内置技能除外；其它 Agent 的 MCP 配置只读。
             </p>
             {matrix}
           </Section>

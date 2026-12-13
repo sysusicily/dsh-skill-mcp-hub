@@ -575,7 +575,7 @@ export class HubStore {
       return
     } else if (item.kind === 'skill' && !canRemoveFrom(item, agent)) {
       this.closeModal()
-      this.toast('项目里的 Skill 不能卸载', 'error')
+      this.toast(uninstallBlockedReason(item, agent), 'error')
       return
     }
     if (this.isPending(item.key)) return

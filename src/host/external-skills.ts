@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import type { AgentId, MutationResult, SkillContentView } from '../shared/types.js'
 import { capabilityKey, isSkillName, normalizeSkillKey } from '../shared/keys.js'
 import { hubError, errorText } from '../shared/errors.js'
-import { EXTERNAL_AGENTS, isRemovableSkillPlace, skillPlace, type AgentContext, type AgentDefinition } from './interop/agents.js'
+import { EXTERNAL_AGENTS, isBuiltinSkillPath, isRemovableSkillPlace, skillPlace, type AgentContext, type AgentDefinition } from './interop/agents.js'
 import type { ExternalScanner } from './interop/scan.js'
 import { formatSkillContent, scanSkillRoot, type ScannedSkill } from './interop/skills.js'
 import type { ActivityLog } from './activity.js'
@@ -36,8 +36,8 @@ export class ExternalSkillRemover {
   }
 
   /**
-   * Find a user-level or global copy. A skill that exists only in a project
-   * directory is refused.
+   * Find a user-level or global copy. A skill that exists only as a product
+   * built-in, or only in a project directory, is refused.
    * @param definition - the agent being uninstalled from.
    * @param name - skill name.
    * @returns the scanned skill and the root it was found under.
@@ -45,15 +45,29 @@ export class ExternalSkillRemover {
   private async locate(definition: AgentDefinition, name: string): Promise<{ skill: ScannedSkill; root: string }> {
     const key = normalizeSkillKey(name)
     let sawProject = false
+    let sawBuiltin = false
     for (const root of definition.skillRoots(this.deps.context)) {
       const scan = await scanSkillRoot(root)
       const skill = scan.skills.find(entry => normalizeSkillKey(entry.name) === key)
       if (skill === undefined) continue
+      if (isBuiltinSkillPath(root, this.deps.context) || isBuiltinSkillPath(skill.path, this.deps.context)) {
+        sawBuiltin = true
+        continue
+      }
       if (!isRemovableSkillPlace(skillPlace(root, this.deps.context))) {
         sawProject = true
         continue
       }
       return { skill, root }
+    }
+    if (sawBuiltin) {
+      const message = sawProject
+        ? `Skill「${name}」在内置目录或项目目录中，不能卸载`
+        : `Skill「${name}」是 ${definition.name} 的内置技能，不能卸载`
+      throw hubError('capability-hub/read-only', message, {
+        key: capabilityKey('skill', name),
+        reason: 'builtin',
+      })
     }
     throw hubError(
       sawProject ? 'capability-hub/read-only' : 'capability-hub/not-found',
@@ -166,8 +180,15 @@ export class ExternalSkillRemover {
     if (definition === undefined) {
       throw hubError('capability-hub/invalid-input', '未知的 Agent', { field: 'agent' })
     }
+    if (isBuiltinSkillPath(record.originalPath, this.deps.context)) {
+      throw hubError('capability-hub/read-only', `Skill「${record.name}」是 ${definition.name} 的内置技能，不能写回产品目录`, {
+        key: capabilityKey('skill', record.name),
+        reason: 'builtin',
+      })
+    }
     let allowed = false
     for (const root of definition.skillRoots(this.deps.context)) {
+      if (isBuiltinSkillPath(root, this.deps.context)) continue
       if (!isRemovableSkillPlace(skillPlace(root, this.deps.context))) continue
       if (isDirectChild(root, record.originalPath)) {
         allowed = true

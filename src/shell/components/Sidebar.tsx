@@ -67,7 +67,7 @@ export function Sidebar({ state, store }: { state: HubState; store: HubStore }):
           <Icon name="terminal" />
           DSH 能力
           <span className="ch-count">{dshCount}</span>
-          <Icon name="down" className="ch-caret" />
+          <span className="ch-caret-slot" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -114,7 +114,7 @@ export function Sidebar({ state, store }: { state: HubState; store: HubStore }):
           <Icon name="bridge" />
           待引入
           <span className="ch-count">{bridgeCount}</span>
-          <Icon name="down" className="ch-caret" />
+          <span className="ch-caret-slot" aria-hidden="true" />
         </button>
       </nav>
       <div className="ch-nav-label">工具</div>

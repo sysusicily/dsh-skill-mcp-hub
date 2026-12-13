@@ -13,7 +13,7 @@ import {
 } from '../src/shared/redact.js'
 import { mapMcpStatus, needsAttention, STATUS_LABEL, STATUS_TONE, toolCountOf } from '../src/shared/status.js'
 import {
-  bridgeMissingCount, capabilityReach, DEFAULT_FILTER, inScope, installedExternally, skillCatalogNote, statsFor, statusOptions, visibleItems,
+  bridgeMissingCount, capabilityReach, DEFAULT_FILTER, inScope, installedExternally, partitionSkillOrigin, skillCatalogNote, skillOrigin, statsFor, statusOptions, visibleItems,
 } from '../src/shared/filter.js'
 import {
   InputError, isAgentId, parseIndices, parseKeys, parseMcpDraftInput, parseSkillArchiveInput,
@@ -299,6 +299,80 @@ describe('filtering, sorting and statistics', () => {
     expect(items).toEqual(unmodified)
     const byStatus = visibleItems(items, { ...DEFAULT_FILTER, type: 'mcp', sort: 'status' })
     expect(byStatus.map(entry => entry.status)).toEqual(['failed', 'connected'])
+  })
+
+  it('groups skills as built-in, then this agent, then global', () => {
+    const view = { scope: 'other' as const, agent: 'cursor' as const, bridge: 'missing' as const }
+    const skill = (
+      name: string,
+      source: string,
+      sourceLabel: string,
+      path: string,
+    ): CapabilityItem => item({
+      key: `skill:${name}`,
+      name,
+      source,
+      sourceLabel,
+      owner: 'cursor',
+      installedScopes: ['cursor'],
+      target: path,
+      skill: { modelInvocable: true, userInvocable: true, source, path },
+    })
+    const global = skill('shared', 'external', '全局', '/Users/soso/.agents/skills/shared/SKILL.md')
+    const own = skill('review', 'external', 'Cursor', '/Users/soso/.cursor/skills/review/SKILL.md')
+    const builtin = skill('create-rule', 'builtin', 'Cursor · 内置', '/Users/soso/.cursor/skills-cursor/create-rule/SKILL.md')
+    const zeta = skill('zeta', 'external', 'Cursor', '/Users/soso/.cursor/skills/zeta/SKILL.md')
+    const bundled = item({
+      key: 'skill:doctor',
+      name: 'doctor',
+      source: 'bundled',
+      sourceLabel: 'DSH · Bundled',
+      installedScopes: ['dsh'],
+      skill: { modelInvocable: true, userInvocable: true, source: 'bundled' },
+    })
+
+    expect(skillOrigin(builtin, view)).toBe('builtin')
+    expect(skillOrigin(own, view)).toBe('agent')
+    expect(skillOrigin(global, view)).toBe('global')
+    expect(skillOrigin(bundled, DEFAULT_FILTER)).toBe('builtin')
+    expect(visibleItems([global, zeta, own, builtin], { ...DEFAULT_FILTER, ...view }).map(entry => entry.name)).toEqual([
+      'create-rule', 'zeta', 'review', 'shared',
+    ])
+    expect(visibleItems([zeta, own, builtin], { ...DEFAULT_FILTER, ...view, sort: 'name' }).map(entry => entry.name)).toEqual([
+      'create-rule', 'review', 'zeta',
+    ])
+    expect(partitionSkillOrigin([global, own, builtin], view)).toMatchObject({
+      builtin: [{ name: 'create-rule' }],
+      agent: [{ name: 'review' }],
+      global: [{ name: 'shared' }],
+    })
+
+    const folded = item({
+      key: 'skill:guide',
+      name: 'guide',
+      source: 'user-dsh',
+      sourceLabel: 'DSH · User',
+      installedScopes: ['dsh', 'cursor'],
+      skill: { modelInvocable: true, userInvocable: true, source: 'user-dsh' },
+      skillPlaces: [
+        {
+          agent: 'dsh',
+          source: 'user-dsh',
+          sourceLabel: 'DSH · User',
+          target: '/Users/soso/.dsh/skills/guide/SKILL.md',
+          skill: { modelInvocable: true, userInvocable: true, source: 'user-dsh' },
+        },
+        {
+          agent: 'cursor',
+          source: '/Users/soso/.cursor/skills-cursor/guide/SKILL.md',
+          sourceLabel: 'Cursor · 内置',
+          target: '/Users/soso/.cursor/skills-cursor/guide/SKILL.md',
+          skill: { modelInvocable: true, userInvocable: true, source: 'builtin', path: '/Users/soso/.cursor/skills-cursor/guide/SKILL.md' },
+        },
+      ],
+    })
+    expect(skillOrigin(folded, DEFAULT_FILTER)).toBe('agent')
+    expect(skillOrigin(folded, view)).toBe('builtin')
   })
 
   it('offers only meaningful status options', () => {

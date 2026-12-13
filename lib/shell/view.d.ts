@@ -58,14 +58,20 @@ export declare function uninstallTarget(item: CapabilityItem, agent?: AgentId): 
 /**
  * Whether this agent's copy of a skill may be uninstalled.
  * User-level skills and the global `~/.agents` library are writable. Project
- * copies are not. MCP stays limited to a removable DSH row.
+ * copies and product built-ins are not. MCP stays limited to a removable DSH row.
  * @param item - capability.
  * @param agent - agent whose copy would be removed.
  * @returns true when that copy is a user or global skill.
  */
 export declare function canRemoveFrom(item: CapabilityItem, agent: AgentId): boolean;
-/** Why a skill uninstall control is disabled. Bundled and project skills stay installed. */
-export declare function uninstallBlockedReason(item: CapabilityItem): string;
+/**
+ * Why a skill uninstall control is disabled.
+ * DSH Bundled, another agent's built-in skills, and project skills stay installed.
+ * @param item - capability.
+ * @param agent - agent whose copy is blocked, when the control is per-agent.
+ * @returns the sentence shown on the disabled control.
+ */
+export declare function uninstallBlockedReason(item: CapabilityItem, agent?: AgentId): string;
 /** The source line the meta row shows when the view has not picked a copy. */
 export declare function sourceText(item: CapabilityItem): string;
 /**

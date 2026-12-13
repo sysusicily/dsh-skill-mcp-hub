@@ -173,6 +173,24 @@ describe('CapabilityCard', () => {
     expect(locked.title).toBe('DSH Bundled 技能不能卸载')
   })
 
+  it('keeps another agent built-in skill locked and leaves the user copy removable', () => {
+    const actions = store()
+    const builtin = item({
+      key: 'skill:create-rule', kind: 'skill', name: 'create-rule', owner: 'cursor', installedScopes: ['cursor'],
+      sourceLabel: 'Cursor · 内置',
+      managed: { canEdit: false, canToggle: false, canRestart: false, canRemove: false, readOnlyReason: 'builtin' },
+      removableScopes: [],
+      skill: { modelInvocable: true, userInvocable: true, source: 'builtin' },
+    })
+    render(<CapabilityCard item={builtin} agents={[dsh, cursor]} store={actions} bridgeMissing={false} />)
+    const locked = screen.getByRole('button', { name: '卸载 create-rule' }) as HTMLButtonElement
+    expect(locked.disabled).toBe(true)
+    expect(locked.title).toBe('内置技能不能卸载')
+    const chip = screen.getByRole('button', { name: '内置技能不能卸载' }) as HTMLButtonElement
+    expect(chip.disabled).toBe(true)
+    expect(chip.textContent).toBe('CU')
+  })
+
   it('keeps a DSH-only card to the DSH chip', () => {
     render(<CapabilityCard item={item({ installedScopes: ['dsh'] })} agents={[dsh, cursor, claude]} store={store()} bridgeMissing={false} />)
     expect(screen.getByRole('button', { name: '从 DeepSeek Harness 卸载' }).textContent).toBe('DSH')
@@ -717,8 +735,11 @@ describe('Sidebar', () => {
     const nav = screen.getByRole('navigation', { name: '能力视图' })
     expect(within(within(nav).getByRole('button', { name: /其它 Agent/ })).getByText('2')).toBeTruthy()
     expect(within(within(nav).getByRole('button', { name: /DSH 能力/ })).getByText('2')).toBeTruthy()
-    for (const name of [/DSH 能力/, /其它 Agent/, /待引入/]) {
-      expect(within(nav).getByRole('button', { name }).querySelector('.ch-caret')).toBeTruthy()
+    expect(within(nav).getByRole('button', { name: /其它 Agent/ }).querySelector('svg.ch-caret')).toBeTruthy()
+    for (const name of [/DSH 能力/, /待引入/]) {
+      const button = within(nav).getByRole('button', { name })
+      expect(button.querySelector('svg.ch-caret')).toBeNull()
+      expect(button.querySelector('.ch-caret-slot')).toBeTruthy()
     }
   })
 

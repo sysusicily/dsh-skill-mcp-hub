@@ -166,6 +166,46 @@ describe('SnapshotBuilder', () => {
     expect(local?.managed.readOnlyReason).toBe('project')
   })
 
+  it('locks product built-in skills and still allows the user-installed copy', async () => {
+    const skillFile = (
+      agent: 'cursor' | 'antigravity' | 'codex',
+      name: string,
+      root: string,
+    ) => ({
+      agent,
+      skill: {
+        name, description: '', path: `${root}/${name}/SKILL.md`,
+        source: 'directory' as const, modelInvocable: true, userInvocable: true, bodyExcerpt: '',
+        mtime: 1, root,
+      },
+    })
+    const snapshot = await builder(externalScan({
+      skills: [
+        skillFile('cursor', 'create-rule', '/home/u/.cursor/skills-cursor'),
+        skillFile('cursor', 'review', '/home/u/.cursor/skills'),
+        skillFile('antigravity', 'review', '/home/u/.gemini/antigravity/builtin/skills'),
+        skillFile('codex', 'skill-creator', '/home/u/.codex/skills/.system'),
+      ],
+    })).build()
+
+    const builtin = snapshot.items.find(entry => entry.key === 'skill:create-rule')
+    expect(builtin?.sourceLabel).toBe('Cursor · 内置')
+    expect(builtin?.skill?.source).toBe('builtin')
+    expect(builtin?.managed).toMatchObject({ canRemove: false, readOnlyReason: 'builtin' })
+    expect(builtin?.removableScopes).toEqual([])
+
+    const system = snapshot.items.find(entry => entry.key === 'skill:skill-creator')
+    expect(system?.sourceLabel).toBe('Codex CLI · 内置')
+    expect(system?.managed.canRemove).toBe(false)
+
+    const review = snapshot.items.find(entry => entry.key === 'skill:review')
+    expect(review?.owner).toBe('cursor')
+    expect(review?.managed.canRemove).toBe(true)
+    expect(review?.removableScopes).toEqual(['cursor'])
+    expect(review?.installedScopes).toEqual(['cursor', 'antigravity'])
+    expect(review?.skillPlaces?.find(place => place.agent === 'antigravity')?.skill?.source).toBe('builtin')
+  })
+
   it('labels skills scanned from the global ~/.agents root as 全局', async () => {
     const snapshot = await builder(externalScan({
       skills: [{

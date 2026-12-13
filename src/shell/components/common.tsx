@@ -109,7 +109,7 @@ export function ScopeChips({ item, agents, store, disabled, busy = false }: {
         const label = skillCopy
           ? `从 ${agent.name} 卸载`
           : item.kind === 'skill'
-            ? '项目里的 Skill 不能卸载'
+            ? uninstallBlockedReason(item, agent.id)
             : `${agent.name}已安装。${READ_ONLY_HINT}`
         return (
           <button

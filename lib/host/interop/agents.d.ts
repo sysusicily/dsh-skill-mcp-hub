@@ -53,6 +53,28 @@ export declare function skillPlace(path: string, ctx: Pick<AgentContext, 'home' 
 /** User-level skills and the global `~/.agents` library can be uninstalled. */
 export declare function isRemovableSkillPlace(place: 'user' | 'global' | 'project'): boolean;
 /**
+ * Product-shipped skill trees. The page still scans them. Uninstall does not.
+ *
+ * Only agents that drop built-ins into a directory this hub already scans are
+ * listed. The others keep built-ins inside the install, off these roots, so a
+ * skill found there was put there by the user:
+ *
+ * - Claude Code, CodeBuddy, WorkBuddy, Gemini, Qwen, OpenCode, OpenClaw,
+ *   Copilot, Kiro, Droid, Cline, Crush, Amp, Junie, Grok, Vibe, Kilo, Kimi,
+ *   Trae, Qoder: built-ins ship with the product, not in the user skills dir.
+ * - Cursor: `~/.cursor/skills-cursor` is Cursor-managed. `~/.cursor/skills` is the user.
+ * - Codex: `~/.codex/skills/.system` is the embedded cache. Other children of
+ *   `~/.codex/skills` are user skills. The scanner skips the hidden cache.
+ * - Antigravity: `~/.gemini/antigravity/builtin` and
+ *   `~/.gemini/antigravity-cli/builtin` ship with the app. `skills`,
+ *   `global_skills`, and `~/.gemini/config/skills` are user skills.
+ *
+ * @param path - skill root, skill directory, or skill file.
+ * @param ctx - home directory used to resolve the built-in trees.
+ * @returns true when the path is inside a product-managed skill tree.
+ */
+export declare function isBuiltinSkillPath(path: string, ctx: Pick<AgentContext, 'home'>): boolean;
+/**
  * Shared skill roots read by multiple agents. Their presence alone does not
  * prove a particular agent is installed, so availability ignores them and the
  * scanner reads them only for agents that already have an own config or skill

@@ -9,7 +9,7 @@ import type { AgentId, AgentView, CapabilityItem, HubSnapshot, SkillPlace } from
 import { capabilityKey } from '../shared/keys.js'
 import { redactConfig } from '../shared/redact.js'
 import { bridgeMissingCount } from '../shared/filter.js'
-import { agentViews, isRemovableSkillPlace, skillPlace, type AgentContext } from './interop/agents.js'
+import { agentViews, isBuiltinSkillPath, isRemovableSkillPlace, skillPlace, type AgentContext } from './interop/agents.js'
 import type { ExternalScanner } from './interop/scan.js'
 import type { NormalizedServer } from './interop/parse-config.js'
 import type { ScannedSkill } from './interop/skills.js'
@@ -83,13 +83,15 @@ function externalMcpItem(agent: AgentView, file: string, server: NormalizedServe
 }
 
 /**
- * Build the card for one external skill. The skill files can be uninstalled;
- * enablement and MCP-style edits stay off.
+ * Build the card for one external skill. User-installed copies can be
+ * uninstalled. Product built-ins and project copies stay. Enablement and
+ * MCP-style edits stay off.
  */
 function externalSkillItem(agent: AgentView, skill: ScannedSkill, ctx: AgentContext): CapabilityItem {
+  const builtin = isBuiltinSkillPath(skill.root, ctx) || isBuiltinSkillPath(skill.path, ctx)
   const place = skillPlace(skill.root, ctx)
-  const removable = isRemovableSkillPlace(place)
-  const sourceLabel = place === 'global' ? '全局' : agent.name
+  const removable = !builtin && isRemovableSkillPlace(place)
+  const sourceLabel = builtin ? `${agent.name} · 内置` : place === 'global' ? '全局' : agent.name
   return {
     key: capabilityKey('skill', skill.name),
     kind: 'skill',
@@ -110,7 +112,7 @@ function externalSkillItem(agent: AgentView, skill: ScannedSkill, ctx: AgentCont
       path: skill.path,
       modelInvocable: skill.modelInvocable,
       userInvocable: skill.userInvocable,
-      source: 'external',
+      source: builtin ? 'builtin' : 'external',
       bodyExcerpt: skill.bodyExcerpt,
     },
     managed: {
@@ -118,7 +120,7 @@ function externalSkillItem(agent: AgentView, skill: ScannedSkill, ctx: AgentCont
       canToggle: false,
       canRestart: false,
       canRemove: removable,
-      readOnlyReason: removable ? 'external' : 'project',
+      readOnlyReason: builtin ? 'builtin' : removable ? 'external' : 'project',
     },
   }
 }

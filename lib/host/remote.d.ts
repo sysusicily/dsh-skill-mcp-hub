@@ -62,7 +62,8 @@ export declare class CapabilityHubRemote extends TypertRemoteService {
     installSkillArchive(input: unknown): Promise<InstallResult>;
     /**
      * Remove one skill. `dsh` removes the DSH copy unless it is bundled; any
-     * other agent id removes that agent's skill files.
+     * other agent id removes that agent's user-installed skill files. Built-in
+     * skill directories are refused.
      *
      * The parameter is named `agentScope` on purpose. SRC mode treats a
      * parameter named `agent` as the Agent lookup and rewrites its wire field

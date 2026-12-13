@@ -1,7 +1,8 @@
 /**
  * One capability card in list or grid view. Scope chips name the agents that
  * actually have this capability. The switch and restart stay disabled outside
- * DSH; skill uninstall stays available except for DSH Bundled.
+ * DSH. User-installed skills can be uninstalled. DSH Bundled skills and another
+ * agent's built-in skills stay.
  */
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { DEFAULT_FILTER, type ViewFilter } from '../../shared/filter.js'

@@ -48,6 +48,12 @@ export interface StatCard {
  */
 export type CapabilityReach = 'agent' | 'global';
 /**
+ * Skill list groups, in display order.
+ * Built-in skills ship with the product. Agent skills were installed into that
+ * agent's own directory. Global skills live in `~/.agents/skills`.
+ */
+export type SkillOrigin = 'builtin' | 'agent' | 'global';
+/**
  * Classify one capability.
  * A skill is global when the registry marks it `user-agents` or its path is
  * under `~/.agents/skills`. Built-in skills and skills from the agent's own
@@ -63,6 +69,26 @@ export declare function capabilityReach(item: CapabilityItem): CapabilityReach;
  * @returns the two bands.
  */
 export declare function partitionReach(items: CapabilityItem[]): {
+    agent: CapabilityItem[];
+    global: CapabilityItem[];
+};
+/**
+ * Which skill group this row belongs to in the open view.
+ * A specific agent uses that agent's copy, so a built-in stays in 内置 even
+ * when another agent has its own install of the same name.
+ * @param item - capability. MCP rows are not skill groups; callers skip them.
+ * @param view - sidebar scope and selected agent.
+ * @returns `builtin`, `agent`, or `global`.
+ */
+export declare function skillOrigin(item: CapabilityItem, view: Pick<ViewFilter, 'scope' | 'agent'>): SkillOrigin;
+/**
+ * Split skills into built-in, this agent, and global, preserving order.
+ * @param items - already filtered. Non-skills are ignored.
+ * @param view - sidebar scope and selected agent.
+ * @returns the three groups.
+ */
+export declare function partitionSkillOrigin(items: readonly CapabilityItem[], view: Pick<ViewFilter, 'scope' | 'agent'>): {
+    builtin: CapabilityItem[];
     agent: CapabilityItem[];
     global: CapabilityItem[];
 };

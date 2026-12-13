@@ -2,7 +2,8 @@
  * Agent definitions. Each entry names the MCP configuration files and Skill
  * roots this Hub reads for one third-party agent. MCP files are never written.
  * Skill uninstall may move one direct child of a user-level skill root, or of
- * the global `~/.agents` library, into the trash. Project roots stay read-only.
+ * the global `~/.agents` library, into the trash. Project roots and product
+ * built-in roots stay read-only.
  * The `writable` flag stays false: the page still does not install into these agents.
  */
 import { homedir } from 'node:os'
@@ -103,6 +104,37 @@ export function skillPlace(path: string, ctx: Pick<AgentContext, 'home' | 'agent
 /** User-level skills and the global `~/.agents` library can be uninstalled. */
 export function isRemovableSkillPlace(place: 'user' | 'global' | 'project'): boolean {
   return place !== 'project'
+}
+
+/**
+ * Product-shipped skill trees. The page still scans them. Uninstall does not.
+ *
+ * Only agents that drop built-ins into a directory this hub already scans are
+ * listed. The others keep built-ins inside the install, off these roots, so a
+ * skill found there was put there by the user:
+ *
+ * - Claude Code, CodeBuddy, WorkBuddy, Gemini, Qwen, OpenCode, OpenClaw,
+ *   Copilot, Kiro, Droid, Cline, Crush, Amp, Junie, Grok, Vibe, Kilo, Kimi,
+ *   Trae, Qoder: built-ins ship with the product, not in the user skills dir.
+ * - Cursor: `~/.cursor/skills-cursor` is Cursor-managed. `~/.cursor/skills` is the user.
+ * - Codex: `~/.codex/skills/.system` is the embedded cache. Other children of
+ *   `~/.codex/skills` are user skills. The scanner skips the hidden cache.
+ * - Antigravity: `~/.gemini/antigravity/builtin` and
+ *   `~/.gemini/antigravity-cli/builtin` ship with the app. `skills`,
+ *   `global_skills`, and `~/.gemini/config/skills` are user skills.
+ *
+ * @param path - skill root, skill directory, or skill file.
+ * @param ctx - home directory used to resolve the built-in trees.
+ * @returns true when the path is inside a product-managed skill tree.
+ */
+export function isBuiltinSkillPath(path: string, ctx: Pick<AgentContext, 'home'>): boolean {
+  const roots = [
+    join(ctx.home, '.cursor/skills-cursor'),
+    join(ctx.home, '.codex/skills/.system'),
+    join(ctx.home, '.gemini/antigravity/builtin'),
+    join(ctx.home, '.gemini/antigravity-cli/builtin'),
+  ]
+  return roots.some(root => within(root, path))
 }
 
 /**

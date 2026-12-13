@@ -20,8 +20,8 @@ export declare class ExternalSkillRemover {
     private readonly deps;
     constructor(deps: RemoverDeps);
     /**
-     * Find a user-level or global copy. A skill that exists only in a project
-     * directory is refused.
+     * Find a user-level or global copy. A skill that exists only as a product
+     * built-in, or only in a project directory, is refused.
      * @param definition - the agent being uninstalled from.
      * @param name - skill name.
      * @returns the scanned skill and the root it was found under.

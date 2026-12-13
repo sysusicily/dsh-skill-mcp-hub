@@ -14,7 +14,7 @@ import {
   bodyExcerpt, parseSkillDocument, scanSkillRoot, scanSkillRoots,
 } from '../src/host/interop/skills.js'
 import { ExternalScanner } from '../src/host/interop/scan.js'
-import { EXTERNAL_AGENTS, type AgentContext } from '../src/host/interop/agents.js'
+import { EXTERNAL_AGENTS, isBuiltinSkillPath, type AgentContext } from '../src/host/interop/agents.js'
 
 let workspace: string
 let home: string
@@ -469,6 +469,29 @@ command = "vibe-mcp"
     expect(byAgent('workbuddy')).toEqual(['wb-local'])
     expect(byAgent('codex')).toEqual(['codex-local', 'shared-skill'])
     expect(byAgent('opencode')).toEqual(['oc-local', 'shared-skill'])
+  })
+
+  it('scans Cursor and Antigravity built-ins and skips Codex system cache', async () => {
+    await write(join(home, '.cursor/skills-cursor/create-rule/SKILL.md'), '---\nname: create-rule\n---\nbody')
+    await write(join(home, '.cursor/skills/mine/SKILL.md'), '---\nname: mine\n---\nbody')
+    await write(join(home, '.gemini/antigravity/builtin/contrib/skills/extra/SKILL.md'), '---\nname: extra\n---\nbody')
+    await write(join(home, '.codex/skills/.system/skill-creator/SKILL.md'), '---\nname: skill-creator\n---\nbody')
+    await write(join(home, '.codex/skills/mine-codex/SKILL.md'), '---\nname: mine-codex\n---\nbody')
+
+    const ctx = context()
+    expect(isBuiltinSkillPath(join(home, '.cursor/skills-cursor/create-rule/SKILL.md'), ctx)).toBe(true)
+    expect(isBuiltinSkillPath(join(home, '.codex/skills/.system'), ctx)).toBe(true)
+    expect(isBuiltinSkillPath(join(home, '.gemini/antigravity/builtin/skills'), ctx)).toBe(true)
+    expect(isBuiltinSkillPath(join(home, '.gemini/antigravity-cli/builtin/skills'), ctx)).toBe(true)
+    expect(isBuiltinSkillPath(join(home, '.cursor/skills/mine/SKILL.md'), ctx)).toBe(false)
+    expect(isBuiltinSkillPath(join(home, '.claude/skills/review/SKILL.md'), ctx)).toBe(false)
+    expect(isBuiltinSkillPath(join(home, '.codex/skills/mine-codex/SKILL.md'), ctx)).toBe(false)
+
+    const scan = await new ExternalScanner(ctx).scan()
+    const names = (agent: string) => scan.skills.filter(entry => entry.agent === agent).map(entry => entry.skill.name).sort()
+    expect(names('cursor')).toEqual(['create-rule', 'mine'])
+    expect(names('antigravity')).toEqual(['extra'])
+    expect(names('codex')).toEqual(['mine-codex'])
   })
 
   it('honors configured extra paths and finds one server or skill', async () => {

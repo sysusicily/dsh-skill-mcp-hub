@@ -513,6 +513,14 @@ describe('HubStore mutations', () => {
         managed: { canEdit: false, canToggle: true, canRestart: true, canRemove: false },
         skill: { modelInvocable: true, userInvocable: true, source: 'bundled' },
       }),
+      item('skill:create-rule', 'create-rule', {
+        owner: 'cursor',
+        installedScopes: ['cursor'],
+        removableScopes: [],
+        sourceLabel: 'Cursor · 内置',
+        managed: { canEdit: false, canToggle: false, canRestart: false, canRemove: false, readOnlyReason: 'builtin' },
+        skill: { modelInvocable: true, userInvocable: true, source: 'builtin' },
+      }),
       item('skill:project', 'dsh-responsive-ui', {
         source: 'project-agents',
         sourceLabel: 'AGENTS · Project',
@@ -539,6 +547,10 @@ describe('HubStore mutations', () => {
     store.openUninstall('skill:project')
     await store.confirmRemove()
     expect(store.getState().toasts.at(-1)?.text).toBe('项目里的 Skill 不能卸载')
+
+    store.openUninstall('skill:create-rule', 'cursor')
+    await store.confirmRemove()
+    expect(store.getState().toasts.at(-1)?.text).toBe('内置技能不能卸载')
 
     store.openUninstall('skill:review', 'claude')
     await store.confirmRemove()

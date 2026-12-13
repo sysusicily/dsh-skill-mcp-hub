@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import type { AgentView, CapabilityItem, CapabilityKind } from '../../shared/types.js'
-import { partitionReach, skillCatalogNote, type ViewFilter } from '../../shared/filter.js'
+import { partitionReach, partitionSkillOrigin, skillCatalogNote, type ViewFilter } from '../../shared/filter.js'
 import { needsAttention } from '../../shared/status.js'
 import { Icon } from '../icons.js'
 import type { HubState, HubStore } from '../store.js'
@@ -43,11 +43,11 @@ function useOpenBands(): { open: (id: string) => boolean; toggle: (id: string) =
 const BAND_COPY: Record<CapabilityKind, BandCopy> = {
   skill: {
     agentTitle: '本 Agent 的 Skill',
-    agentHint: '这个 Agent 自己的技能目录，以及内置技能',
+    agentHint: '装在这个 Agent 自己的技能目录里',
     globalTitle: '全局 Skill',
     globalHint: '来自 ~/.agents/skills，所有 Agent 共用',
     emptyTitle: '这个 Agent 还没有自己的 Skill',
-    emptyHint: '自己目录和内置技能会出现在这里。~/.agents/skills 里的全局技能先收着。',
+    emptyHint: '装进这个 Agent 的技能目录后会出现在这里。内置技能和 ~/.agents/skills 里的全局技能分开放。',
     filteredTitle: '没有符合筛选的本 Agent Skill',
   },
   mcp: {
@@ -89,12 +89,36 @@ export function CapabilityList({ state, store, visible, agents }: {
 
   const grid = state.listView === 'grid'
   if (state.filter.scope !== 'dsh') {
-        return <CardColumn items={visible} agents={agents} store={store} bridge={bridge} grid={grid} compact={false} pending={state.pending} filter={state.filter} />
+    if (state.filter.type !== 'skill') {
+      return <CardColumn items={visible} agents={agents} store={store} bridge={bridge} grid={grid} compact={false} pending={state.pending} filter={state.filter} />
+    }
+    return (
+      <SkillOriginBands
+        parts={partitionSkillOrigin(visible, state.filter)}
+        store={store}
+        agents={agents}
+        bridge={bridge}
+        grid={grid}
+        pending={state.pending}
+        filter={state.filter}
+        bands={bands}
+      />
+    )
   }
 
   const parts = partitionReach(visible)
   if (state.filter.type === 'skill') {
-    return <SkillBands parts={parts} state={state} store={store} agents={agents} bridge={bridge} grid={grid} bands={bands} />
+    return (
+      <SkillBands
+        parts={partitionSkillOrigin(visible, state.filter)}
+        state={state}
+        store={store}
+        agents={agents}
+        bridge={bridge}
+        grid={grid}
+        bands={bands}
+      />
+    )
   }
   if (parts.global.length === 0) {
     return (
@@ -156,9 +180,9 @@ export function CapabilityList({ state, store, visible, agents }: {
   )
 }
 
-/** DSH skills: the model catalog, then this agent, then the shared library. */
+/** DSH skills: the model catalog, then built-in, this agent, and the shared library. */
 function SkillBands({ parts, state, store, agents, bridge, grid, bands }: {
-  parts: { agent: CapabilityItem[]; global: CapabilityItem[] }
+  parts: { builtin: CapabilityItem[]; agent: CapabilityItem[]; global: CapabilityItem[] }
   state: HubState
   store: HubStore
   agents: AgentView[]
@@ -169,7 +193,7 @@ function SkillBands({ parts, state, store, agents, bridge, grid, bands }: {
   const copy = BAND_COPY.skill
   const searching = state.filter.query.trim().length > 0
   const filtered = state.filter.status !== 'all' || searching
-  const listed = [...parts.agent, ...parts.global].filter(item => skillCatalogNote(item)?.listed === true)
+  const listed = [...parts.builtin, ...parts.agent, ...parts.global].filter(item => skillCatalogNote(item)?.listed === true)
   const globalOmitted = parts.global.filter(item => skillCatalogNote(item)?.listed === false).length
   const attention = parts.global.filter(item => needsAttention(item.status)).length
 
@@ -178,7 +202,7 @@ function SkillBands({ parts, state, store, agents, bridge, grid, bands }: {
       <section className="ch-band" aria-label="有效技能">
         <div className="ch-band-label">
           <h2>有效技能</h2>
-          <p>写入会话上下文的 &lt;available_skills&gt;，含本 Agent 与全局里模型可调用的技能</p>
+          <p>写入会话上下文的 &lt;available_skills&gt;，含内置、本 Agent 与全局里模型可调用的技能</p>
           <span className="ch-count">{listed.length}</span>
         </div>
         {listed.length === 0 ? (
@@ -192,6 +216,19 @@ function SkillBands({ parts, state, store, agents, bridge, grid, bands }: {
           </BandList>
         )}
       </section>
+
+      {parts.builtin.length === 0 ? null : (
+        <section className="ch-band" aria-label="内置 Skill">
+          <div className="ch-band-label">
+            <h2>内置 Skill</h2>
+            <p>随产品发布，不能在这里卸载</p>
+            <span className="ch-count">{parts.builtin.length}</span>
+          </div>
+          <BandList bandId="skill:builtin" items={parts.builtin} bands={bands}>
+            {shown => <CardColumn items={shown} agents={agents} store={store} bridge={bridge} grid={grid} compact={false} pending={state.pending} filter={state.filter} />}
+          </BandList>
+        </section>
+      )}
 
       <section className="ch-band" aria-label={copy.agentTitle}>
         <div className="ch-band-label">
@@ -237,6 +274,52 @@ function SkillBands({ parts, state, store, agents, bridge, grid, bands }: {
           </BandList>
         </section>
       )}
+    </div>
+  )
+}
+
+/** Other agents: built-in, that agent's own skills, then the shared library. */
+function SkillOriginBands({ parts, store, agents, bridge, grid, pending, filter, bands }: {
+  parts: { builtin: CapabilityItem[]; agent: CapabilityItem[]; global: CapabilityItem[] }
+  store: HubStore
+  agents: AgentView[]
+  bridge: boolean
+  grid: boolean
+  pending: ReadonlySet<string>
+  filter: ViewFilter
+  bands: { open: (id: string) => boolean; toggle: (id: string) => void }
+}): ReactNode {
+  const copy = BAND_COPY.skill
+  const groups: Array<{ id: string; title: string; hint: string; items: CapabilityItem[] }> = [
+    { id: 'skill:builtin', title: '内置 Skill', hint: '随产品发布，不能在这里卸载', items: parts.builtin },
+    { id: 'skill:agent', title: copy.agentTitle, hint: copy.agentHint, items: parts.agent },
+    { id: 'skill:global', title: copy.globalTitle, hint: copy.globalHint, items: parts.global },
+  ]
+  return (
+    <div className="ch-bands">
+      {groups.filter(group => group.items.length > 0).map(group => (
+        <section className="ch-band" aria-label={group.title} key={group.id}>
+          <div className="ch-band-label">
+            <h2>{group.title}</h2>
+            <p>{group.hint}</p>
+            <span className="ch-count">{group.items.length}</span>
+          </div>
+          <BandList bandId={group.id} items={group.items} bands={bands}>
+            {shown => (
+              <CardColumn
+                items={shown}
+                agents={agents}
+                store={store}
+                bridge={bridge}
+                grid={grid}
+                compact={false}
+                pending={pending}
+                filter={filter}
+              />
+            )}
+          </BandList>
+        </section>
+      ))}
     </div>
   )
 }

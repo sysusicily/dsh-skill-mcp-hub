@@ -107,4 +107,30 @@ describe('ExternalSkillRemover', () => {
     await expect(remover.remove('claude', 'local')).rejects.toThrow(/项目目录/)
     expect(await readFile(projectSkill, 'utf8')).toContain('name: local')
   })
+
+  it('refuses Cursor and Antigravity built-in skills and still removes a user skill', async () => {
+    home = await mkdtemp(join(tmpdir(), 'dsh-ch-ext-skill-'))
+    const context: AgentContext = {
+      home,
+      agentsHome: join(home, '.agents'),
+      cwd: join(home, 'project'),
+      extra: {},
+    }
+    const builtin = join(home, '.cursor', 'skills-cursor', 'create-rule', 'SKILL.md')
+    const userSkill = join(home, '.cursor', 'skills', 'review', 'SKILL.md')
+    const antigravity = join(home, '.gemini', 'antigravity', 'builtin', 'contrib', 'skills', 'agy-builtin', 'SKILL.md')
+    await write(builtin, skillMarkdown('create-rule', 'built in'))
+    await write(userSkill, skillMarkdown('review', 'user'))
+    await write(antigravity, skillMarkdown('agy-builtin', 'built in'))
+    const { remover } = build(context)
+
+    await expect(remover.remove('cursor', 'create-rule')).rejects.toThrow(/内置技能/)
+    expect(await readFile(builtin, 'utf8')).toContain('name: create-rule')
+    await expect(remover.remove('antigravity', 'agy-builtin')).rejects.toThrow(/内置技能/)
+    expect(await readFile(antigravity, 'utf8')).toContain('name: agy-builtin')
+
+    const removed = await remover.remove('cursor', 'review')
+    expect(removed.ok).toBe(true)
+    await expect(readFile(userSkill, 'utf8')).rejects.toThrow()
+  })
 })
