@@ -9,7 +9,7 @@ import { Icon } from '../icons.js'
 import type { HubState, HubStore } from '../store.js'
 import { inDsh } from '../view.js'
 /** Package version shown by the chip; kept in step with package.json. */
-const VERSION = 'capability-hub v0.1.1'
+const VERSION = 'capability-hub v0.1.2'
 
 /**
  * One sidebar.

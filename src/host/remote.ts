@@ -332,6 +332,11 @@ export class CapabilityHubRemote extends TypertRemoteService {
   /** Force the next observation to rebuild and wake every watcher. */
   @Remote
   async refresh(): Promise<void> {
+    try {
+      await this.deps.skills.refresh()
+    } catch {
+      // An unreadable registry surfaces on the next page build.
+    }
     this.touch()
   }
 

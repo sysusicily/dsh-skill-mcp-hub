@@ -77,6 +77,9 @@ export declare class HubStore {
     private queryTimer;
     private toastSeq;
     private readonly toastTimers;
+    /** In-flight silent rescan started by a view switch. */
+    private quietScan;
+    private quietScanAgain;
     constructor(api: HubApi);
     readonly subscribe: (listener: () => void) => (() => void);
     readonly getState: () => HubState;
@@ -93,6 +96,12 @@ export declare class HubStore {
     setScope(scope: ViewFilter['scope']): void;
     setAgent(agent: AgentId | 'all'): void;
     setType(type: ViewFilter['type']): void;
+    /**
+     * Rebuild the snapshot in the background. The current list stays on screen;
+     * a later revision replaces it when the scan finds a change.
+     */
+    private scanQuietly;
+    private runQuietScan;
     setStatus(status: ViewFilter['status']): void;
     setSort(sort: ViewFilter['sort']): void;
     setBridge(bridge: ViewFilter['bridge']): void;

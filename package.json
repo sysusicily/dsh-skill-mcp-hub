@@ -1,6 +1,6 @@
 {
   "name": "@sysusicily/dsh-skill-mcp-hub",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "deepseek-harness 的 MCP 与 Skill 统一管理页：DSH 能力读写、其它 Agent 里用户安装的 Skill 可卸载（内置和 DSH Bundled 除外）、MCP 只读发现、安装来源与撤销。",
   "license": "Apache-2.0",
   "type": "module",

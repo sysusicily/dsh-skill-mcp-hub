@@ -507,14 +507,15 @@ command = "vibe-mcp"
     await expect(scanner.findSkill('cursor', 'nope')).resolves.toBeUndefined()
   })
 
-  it('survives a symlinked skill directory without following it', async () => {
+  it('scans a skill directory that is a symlink to a folder outside the root', async () => {
     const outside = join(workspace, 'outside')
-    await write(join(outside, 'SKILL.md'), '---\nname: leaked\n---\nbody')
+    await write(join(outside, 'SKILL.md'), '---\nname: linked-skill\ndescription: from a link\n---\nbody')
     const root = join(home, '.claude/skills')
     await mkdir(root, { recursive: true })
-    await symlink(outside, join(root, 'leaked'), 'dir')
+    await symlink(outside, join(root, 'linked-skill'), 'dir')
     const scan = await new ExternalScanner(context()).scan()
-    expect(scan.skills).toEqual([])
+    expect(scan.skills.map(entry => entry.skill.name)).toEqual(['linked-skill'])
+    expect(scan.skills[0]?.skill.description).toBe('from a link')
   })
 
   it('refuses a symlinked markdown file that escapes the skill root', async () => {

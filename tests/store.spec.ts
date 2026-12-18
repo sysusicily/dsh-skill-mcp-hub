@@ -222,6 +222,22 @@ describe('HubStore stream and view state', () => {
     expect(store.getState().filter).toEqual({ ...DEFAULT_FILTER, type: 'mcp', scope: 'dsh' })
   })
 
+  it('rescans quietly when the view changes and keeps the current snapshot on screen', async () => {
+    const api = fakeApi(snapshot([item('skill:review', 'Review')]))
+    const store = await liveStore(api)
+    stores.push(store)
+    api.snapshotValue = {
+      ...snapshot([item('skill:review', 'Review'), item('skill:linked', 'linked')]),
+      revision: 'r2',
+    }
+    store.setScope('other')
+    expect(store.getState().snapshot?.revision).toBe('r1')
+    expect(store.getState().connection).toBe('live')
+    await vi.waitFor(() => { expect(store.getState().snapshot?.revision).toBe('r2') })
+    expect(store.getState().snapshot?.items.map(entry => entry.name)).toEqual(['Review', 'linked'])
+    expect(api.mutations.some(entry => entry[0] === 'refresh')).toBe(true)
+  })
+
   it('keeps view state through filters and closes the drawer on navigation', async () => {
     const api = fakeApi(snapshot([
       item('mcp:github', 'GitHub', { installedScopes: ['dsh', 'cursor'] }),

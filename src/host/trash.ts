@@ -57,7 +57,9 @@ interface CatalogFile {
 const MAX_INDEX_BYTES = 2 * 1024 * 1024
 
 /**
- * Confirm a path is one real file or directory directly inside the trash root.
+ * Confirm a path is one file, directory or symlink directly inside the trash
+ * root. A trashed skill may itself be a symlink; restore and delete operate on
+ * that link and never follow it to the original folder.
  * @param trashRoot - recycle-bin directory.
  * @param trashPath - candidate entry.
  */
@@ -66,8 +68,7 @@ export async function assertTrashEntry(trashRoot: string, trashPath: string): Pr
   if (!isDirectChild(trashRoot, resolved) || basename(resolved) === 'index.json') {
     throw new Error('path escapes the trash directory')
   }
-  const info = await lstat(resolved)
-  if (info.isSymbolicLink()) throw new Error('trash entry is a symlink')
+  await lstat(resolved)
 }
 
 /** On-disk index of recycle-bin records. */

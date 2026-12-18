@@ -34,7 +34,9 @@ export type TrashRecord = TrashSkillRecord | TrashMcpRecord;
 /** A record before the catalog assigns an id and time. */
 export type TrashDraft = Omit<TrashSkillRecord, 'id' | 'removedAt'> | Omit<TrashMcpRecord, 'id' | 'removedAt'>;
 /**
- * Confirm a path is one real file or directory directly inside the trash root.
+ * Confirm a path is one file, directory or symlink directly inside the trash
+ * root. A trashed skill may itself be a symlink; restore and delete operate on
+ * that link and never follow it to the original folder.
  * @param trashRoot - recycle-bin directory.
  * @param trashPath - candidate entry.
  */

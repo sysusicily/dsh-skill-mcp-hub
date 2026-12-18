@@ -3,7 +3,7 @@
  * `.md` files directly under a known root are read; nothing recurses further.
  */
 import { lstat, readdir, realpath, stat } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { isSkillName, normalizeSkillKey } from '../../shared/keys.js'
 import type { SkillContentView } from '../../shared/types.js'
@@ -115,8 +115,11 @@ export function bodyExcerpt(body: string, limit = 220): string {
 }
 
 async function readSkillAt(path: string, root: string, source: 'directory' | 'file'): Promise<ScannedSkill | undefined> {
-  // Follow the real path and refuse anything outside the scanned root, so a
-  // symlinked `.md` or `SKILL.md` cannot pull an unrelated file into a card.
+  // A skill directory may itself be a symlink to a folder outside the scanned
+  // root; that is a normal way to share one skill across agents. The
+  // instruction file still has to stay inside the resolved skill folder.
+  // A flat `.md` file, or a `SKILL.md` that is itself a symlink, cannot leave
+  // the folder that owns it.
   let real: string
   try {
     real = await realpath(path)
@@ -125,7 +128,19 @@ async function readSkillAt(path: string, root: string, source: 'directory' | 'fi
     if (code === 'ENOENT' || code === 'ENOTDIR') return undefined
     throw error
   }
-  assertInside(root, real)
+  if (source === 'file') {
+    assertInside(root, real)
+  } else {
+    let skillDir: string
+    try {
+      skillDir = await realpath(dirname(path))
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'ENOENT' || code === 'ENOTDIR') return undefined
+      throw error
+    }
+    assertInside(skillDir, real)
+  }
   const text = await readFileIfPresent(real, MAX_SKILL_BYTES)
   if (text === undefined) return undefined
   const document = parseSkillDocument(text)
@@ -158,6 +173,9 @@ export async function scanSkillRoot(root: string, skillName?: string): Promise<S
   let available = false
   try {
     const info = await lstat(root)
+    // A skill *root* that is itself a symlink stays unread, so a project
+    // `.claude/skills` link to `.agents/skills` is not treated as Claude's.
+    // Individual skill folders inside a real root may be symlinks.
     if (info.isSymbolicLink() || !info.isDirectory()) return { root, skills, warnings, available }
     available = true
   } catch {

@@ -74,6 +74,8 @@ export declare function isDirectChild(root: string, target: string): boolean;
 export declare function moveIntoTrash(trashRoot: string, name: string, target: string): Promise<string>;
 /**
  * List one directory, returning an empty list when it does not exist.
+ * A symlink whose target is a directory counts as a directory, so a skill
+ * folder that is only a link still shows up in the scan.
  * @param directory - path to list.
  * @returns entries with their types.
  */

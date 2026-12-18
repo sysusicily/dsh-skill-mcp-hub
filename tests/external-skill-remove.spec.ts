@@ -68,7 +68,7 @@ describe('ExternalSkillRemover', () => {
     expect(await readFile(skill, 'utf8')).toContain('name: review')
   })
 
-  it('does not remove a skill reached through a symlink outside the root', async () => {
+  it('unlinks a symlinked skill and leaves the target folder in place', async () => {
     home = await mkdtemp(join(tmpdir(), 'dsh-ch-ext-skill-'))
     const context: AgentContext = {
       home,
@@ -77,12 +77,22 @@ describe('ExternalSkillRemover', () => {
       extra: {},
     }
     const outside = join(home, 'outside', 'secret', 'SKILL.md')
+    const link = join(home, '.claude', 'skills', 'secret')
     await write(outside, skillMarkdown('secret', 'S'))
     await mkdir(join(home, '.claude', 'skills'), { recursive: true })
-    await symlink(join(home, 'outside', 'secret'), join(home, '.claude', 'skills', 'secret'))
-    const { remover } = build(context)
+    await symlink(join(home, 'outside', 'secret'), link)
+    const { remover, undo } = build(context)
 
-    await expect(remover.remove('claude', 'secret')).rejects.toThrow(/未找到/)
+    const content = await remover.content('claude', 'secret')
+    expect(content.markdown).toContain('name: secret')
+
+    const result = await remover.remove('claude', 'secret')
+    expect(result.ok).toBe(true)
+    await expect(readFile(link, 'utf8')).rejects.toThrow()
+    expect(await readFile(outside, 'utf8')).toContain('name: secret')
+
+    await undo.undo(result.undoToken as string)
+    expect(await readFile(join(link, 'SKILL.md'), 'utf8')).toContain('name: secret')
     expect(await readFile(outside, 'utf8')).toContain('name: secret')
   })
 

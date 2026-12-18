@@ -160,13 +160,31 @@ export async function moveIntoTrash(trashRoot: string, name: string, target: str
 
 /**
  * List one directory, returning an empty list when it does not exist.
+ * A symlink whose target is a directory counts as a directory, so a skill
+ * folder that is only a link still shows up in the scan.
  * @param directory - path to list.
  * @returns entries with their types.
  */
 export async function listDirectory(directory: string): Promise<Array<{ name: string; directory: boolean }>> {
   try {
     const entries = await readdir(directory, { withFileTypes: true })
-    return entries.map(entry => ({ name: entry.name, directory: entry.isDirectory() }))
+    const listed: Array<{ name: string; directory: boolean }> = []
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        listed.push({ name: entry.name, directory: true })
+        continue
+      }
+      if (entry.isSymbolicLink()) {
+        try {
+          listed.push({ name: entry.name, directory: (await stat(join(directory, entry.name))).isDirectory() })
+        } catch {
+          listed.push({ name: entry.name, directory: false })
+        }
+        continue
+      }
+      listed.push({ name: entry.name, directory: false })
+    }
+    return listed
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code
     if (code === 'ENOENT' || code === 'ENOTDIR') return []

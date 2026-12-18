@@ -135,6 +135,9 @@ export class HubStore {
   private queryTimer: ReturnType<typeof setTimeout> | undefined
   private toastSeq = 0
   private readonly toastTimers = new Map<number, ReturnType<typeof setTimeout>>()
+  /** In-flight silent rescan started by a view switch. */
+  private quietScan: Promise<void> | undefined
+  private quietScanAgain = false
 
   constructor(api: HubApi) {
     this.api = api
@@ -213,6 +216,7 @@ export class HubStore {
     this.stream = undefined
     if (this.retryTimer !== undefined) clearTimeout(this.retryTimer)
     if (this.queryTimer !== undefined) clearTimeout(this.queryTimer)
+    this.quietScanAgain = false
     for (const timer of this.toastTimers.values()) clearTimeout(timer)
     this.toastTimers.clear()
     this.listeners.clear()
@@ -232,14 +236,47 @@ export class HubStore {
       drawerOpen: false,
       globalOpen: false,
     })
+    this.scanQuietly()
   }
 
   setAgent(agent: AgentId | 'all'): void {
     this.patch({ filter: { ...this.state.filter, agent }, selectedKey: null, drawerOpen: false })
+    this.scanQuietly()
   }
 
   setType(type: ViewFilter['type']): void {
     this.patch({ filter: { ...this.state.filter, type, status: 'all' } })
+    this.scanQuietly()
+  }
+
+  /**
+   * Rebuild the snapshot in the background. The current list stays on screen;
+   * a later revision replaces it when the scan finds a change.
+   */
+  private scanQuietly(): void {
+    if (this.disposed) return
+    if (this.quietScan !== undefined) {
+      this.quietScanAgain = true
+      return
+    }
+    this.quietScan = this.runQuietScan()
+  }
+
+  private async runQuietScan(): Promise<void> {
+    try {
+      do {
+        this.quietScanAgain = false
+        try {
+          await this.api.refresh()
+        } catch {
+          // The snapshot read below still runs; a failed wake-up is not fatal.
+        }
+        if (this.disposed) return
+        await this.reload()
+      } while (this.quietScanAgain && !this.disposed)
+    } finally {
+      this.quietScan = undefined
+    }
   }
 
   setStatus(status: ViewFilter['status']): void {

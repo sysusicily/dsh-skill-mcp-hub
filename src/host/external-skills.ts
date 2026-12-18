@@ -12,7 +12,7 @@ import { EXTERNAL_AGENTS, isBuiltinSkillPath, isRemovableSkillPlace, skillPlace,
 import type { ExternalScanner } from './interop/scan.js'
 import { formatSkillContent, scanSkillRoot, type ScannedSkill } from './interop/skills.js'
 import type { ActivityLog } from './activity.js'
-import { exists, isDirectChild, moveIntoTrash, movePath, type SerialQueue } from './util.js'
+import { isDirectChild, listDirectory, moveIntoTrash, movePath, type SerialQueue } from './util.js'
 import { assertTrashEntry, type TrashCatalog, type TrashSkillRecord } from './trash.js'
 import type { UndoRegistry } from './undo.js'
 
@@ -120,15 +120,13 @@ export class ExternalSkillRemover {
         throw hubError('capability-hub/invalid-input', '未知的 Agent', { field: 'agent' })
       }
       const located = await this.locate(definition, name)
-      const realFile = await realpath(located.skill.path)
-      const target = located.skill.source === 'directory' ? dirname(realFile) : realFile
-      const info = await lstat(target)
-      if (info.isSymbolicLink()) {
-        throw hubError('capability-hub/read-only', `Skill「${name}」是符号链接，不能卸载`, {
-          key: capabilityKey('skill', name),
-          reason: 'symlink',
-        })
+      const target = await skillEntryInRoot(located.root, located.skill)
+      if (target === undefined) {
+        throw hubError('capability-hub/not-found', `未找到 Skill「${name}」`, { key: capabilityKey('skill', name) })
       }
+      // Confirm the entry is still there. A symlink is uninstalled by moving
+      // the link itself; the folder it points at stays where it is.
+      await lstat(target)
       let realRoot: string
       try {
         realRoot = await realpath(located.root)
@@ -138,7 +136,7 @@ export class ExternalSkillRemover {
           reason: 'project',
         })
       }
-      if (!isDirectChild(realRoot, target)) {
+      if (!isDirectChild(located.root, target) && !isDirectChild(realRoot, target)) {
         throw hubError('capability-hub/read-only', `Skill「${name}」不在 ${definition.name} 的用户技能目录内，不能卸载`, {
           key: capabilityKey('skill', name),
           reason: 'project',
@@ -156,7 +154,7 @@ export class ExternalSkillRemover {
       })
       const undoToken = this.deps.undo.register(async () => {
         await this.deps.queue.run(async () => {
-          if (await exists(destination) && !(await exists(target))) {
+          if (await pathPresent(destination) && !(await pathPresent(target))) {
             await mkdir(dirname(target), { recursive: true })
             await movePath(destination, target)
           }
@@ -209,18 +207,57 @@ export class ExternalSkillRemover {
         reason: errorText(error),
       })
     }
-    if (!(await exists(record.trashPath))) {
+    if (!(await pathPresent(record.trashPath))) {
       throw hubError('capability-hub/not-found', `回收站里已经没有 Skill「${record.name}」的文件`, {
         key: capabilityKey('skill', record.name),
       })
     }
-    if (await exists(record.originalPath)) {
+    if (await pathPresent(record.originalPath)) {
       throw hubError('capability-hub/conflict', `Skill「${record.name}」的原位置已有文件，无法恢复`, {
         key: capabilityKey('skill', record.name),
       })
     }
     await mkdir(dirname(record.originalPath), { recursive: true })
     await movePath(record.trashPath, record.originalPath)
+  }
+}
+
+/**
+ * The direct child of `root` that published this skill. Matching uses the
+ * resolved instruction file, so a skill folder that is a symlink still maps
+ * back to the link sitting in the agent's skill root.
+ */
+async function skillEntryInRoot(root: string, skill: ScannedSkill): Promise<string | undefined> {
+  const real = await realpath(skill.path).catch(() => skill.path)
+  for (const entry of await listDirectory(root)) {
+    if (entry.name.startsWith('.')) continue
+    const candidate = join(root, entry.name)
+    if (skill.source === 'directory') {
+      if (!entry.directory) continue
+      try {
+        if (await realpath(join(candidate, 'SKILL.md')) === real) return candidate
+      } catch {
+        continue
+      }
+      continue
+    }
+    if (entry.directory || !entry.name.endsWith('.md')) continue
+    try {
+      if (await realpath(candidate) === real) return candidate
+    } catch {
+      continue
+    }
+  }
+  return undefined
+}
+
+/** Whether a path exists, including a dangling symlink. */
+async function pathPresent(path: string): Promise<boolean> {
+  try {
+    await lstat(path)
+    return true
+  } catch {
+    return false
   }
 }
 

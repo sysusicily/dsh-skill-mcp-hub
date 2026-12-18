@@ -40,6 +40,7 @@ function remoteWith(overrides: Record<string, unknown> = {}) {
       remove: vi.fn(async () => ({ ok: true })),
       setEnabled: vi.fn(async () => ({ ok: true })),
       content: vi.fn(async () => ({})),
+      refresh: vi.fn(async () => {}),
     },
     installs: {
       parseMcpConfig: vi.fn(async () => ({})),
@@ -69,6 +70,7 @@ describe('Remote contract', () => {
     expect(deps.mcp.update).toHaveBeenCalledWith('github', { name: 'github' })
     expect(listener).toHaveBeenCalled()
     await remote.refresh()
+    expect(deps.skills.refresh).toHaveBeenCalled()
     expect(listener).toHaveBeenCalledTimes(2)
   })
 
