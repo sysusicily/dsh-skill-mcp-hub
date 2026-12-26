@@ -24,7 +24,7 @@ dsh plugin --profile web add '@sysusicily/dsh-skill-mcp-hub@link:/path/to/dsh-sk
 dsh plugin --profile web add ./sysusicily-dsh-skill-mcp-hub-<version>.tgz                      # pnpm pack 生成
 ```
 
-声明的宿主范围是 `engines.dsh`：`>=0.2.2-rc.5 <0.3.0`。官方 App `0.2.2-rc.5` 把 MCP 写在 `mcp-manager` 的 `servers` 字典里；`0.2.3` 起才有按服务拆开的配置行（`insert` / `editRow` / `remove`）。插件看宿主有没有这些方法，有就写配置行，没有就改字典。Skill 发现、凭据占位和侧栏入口两边用的是同一套接口。
+声明的宿主范围是 `engines.dsh`：`>=0.2.2-rc.5`。官方 App `0.2.2-rc.5` 把 MCP 写在 `mcp-manager` 的 `servers` 字典里；`0.2.3` 起才有按服务拆开的配置行（`insert` / `editRow` / `remove`）。插件看宿主有没有这些方法，有就写配置行，没有就改字典；网页端按宿主版本自动适配 `remote:capabilityHub`（`0.4.0+`）与 `remote.capabilityHub`（`0.2.x` / `0.3.x`）。Skill 发现、凭据占位和侧栏入口各版本共用同一套接口。
 
 **从 deepseek-harness 仓库跑（本地开发）时一律用 `pnpm dsh`。** `dsh` 不在 PATH 上，它只是 `@deepseek-ai/dsh` 包提供的 bin；仓库里用 `pnpm dsh` 走 `apps/cli` 源码，版本跟着仓库走，落在上面的范围内即可。所有命令都要在仓库根目录执行：
 

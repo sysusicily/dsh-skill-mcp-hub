@@ -6,7 +6,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 /** Page key shared by the sidebar row and the centre slot. */
 export declare const PANEL_ID = "dsh-skill-mcp-hub";
-/** Services required before apply. `remote.capabilityHub` is mounted by apply. */
+/** Services required before apply. `remote:capabilityHub` (or legacy `remote.capabilityHub`) is mounted by apply. */
 export declare const inject: string[];
 /**
  * Register the entry points.

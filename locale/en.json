@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Capability Hub (Skill / MCP)",
+    "description": "Unified MCP and Skill management page for DeepSeek Harness: manage DSH capabilities, uninstall user-installed skills from other agents (excluding built-in and DSH Bundled), read-only MCP discovery, install sources, and undo."
+  }
+}
