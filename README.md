@@ -1,72 +1,188 @@
-# dsh-skill-mcp-hub
+<div align="center">
+  <img src="./icon.svg" alt="Capability Hub Logo" width="72" height="72" />
+  <h1>Capability Hub (<code>dsh-skill-mcp-hub</code>)</h1>
+  <p><strong>Visual MCP &amp; Skill manager for DeepSeek Harness — auto-scans 23+ local AI agents with 1-click non-destructive import, masked secrets, and 5-second undo.</strong></p>
 
-DeepSeek Harness 的 MCP 与 Skill 管理页。在左侧栏打开「能力中心「Skill / MCP」」。
+  <p>
+    <a href="#-quick-start"><strong>Quick Start</strong></a> ·
+    <a href="./README_CN.md">简体中文</a> ·
+    <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/issues">Report Bug</a> ·
+    <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/discussions">Discussions</a>
+  </p>
 
-- **DSH 能力**：查看当前 profile 的 MCP 服务器和 Skill，包括工具数量、连接状态和更新时间。可以启用、停用、重启、卸载，也可以批量安装；卸载和批量安装可以在 5 秒内撤销。停用 Skill 后，原来的文件仍留在原处。
-- **其它 Agent**：只读查看本机已安装的 Claude Code、Cursor、CodeBuddy CLI、WorkBuddy、Codex CLI、OpenCode、Antigravity、Gemini、OpenClaw、GitHub Copilot CLI、Kiro、Factory Droid、Cline CLI、Crush、Amp、Junie、Grok Build、Mistral Vibe、Kilo Code、Qwen Code、Kimi Code、Trae、Qoder 的 MCP 配置和 Skill 目录。
-- **待引入**：列出其它 Agent 已有、DSH 还没有的能力，可逐项或一次性引入。引入会在 DSH 里建立副本，原来的配置保持原样；凭据以占位符保存。
-- **安装**：粘贴 MCP 配置（JSON、JSONC、TOML），从本机发现的能力引入，或用本地目录、单个 Skill 文件、Git 地址、zip / tar.gz / tgz / tar 压缩包安装 Skill，也可以从随包的内置索引选择。
-- **查找与导出**：搜索能力、工具和来源，按类型和状态筛选，切换列表或卡片，并打开详情。导出当前列表时，凭据显示为掩码。侧栏还可以查看操作记录和回收站。
+  <p>
+    <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/stargazers"><img src="https://img.shields.io/github/stars/sysusicily/dsh-skill-mcp-hub?style=flat-square" alt="Stars" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-11654f?style=flat-square" alt="License: Apache-2.0" /></a>
+    <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/releases"><img src="https://img.shields.io/badge/version-0.1.3-0f8a6c?style=flat-square" alt="Version 0.1.3" /></a>
+    <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-3b5bdb?style=flat-square" alt="DSH >= 0.2.2-rc.5" />
+    <img src="https://img.shields.io/badge/Agents_Scanned-23%2B-7c3aed?style=flat-square" alt="23+ Agents Scanned" />
+  </p>
+</div>
 
-## 安装
+<div align="center">
+  <img src="./assets/screenshots/en/01-dsh-capabilities.png" alt="Capability Hub — DSH MCP & Skill Overview" width="100%" />
+</div>
 
-从 GitHub 直装，装的就是仓库里已构建的 `lib/`，不用再 build：
+---
 
+## ✨ Why Capability Hub?
+
+Already set up MCP servers and Skills in Claude Code, Cursor, Codex, WorkBuddy, or Antigravity—and hate hand-copying JSON/TOML files into **DeepSeek Harness (DSH)**? **Capability Hub (`dsh-skill-mcp-hub`)** solves this by:
+
+- 🔍 **Auto-Scanning 23+ Local AI Agents**: Read-only discovery of MCP configs and Skill directories across 23 other local agents, surfacing a smart **To Import** diff of everything missing from DSH.
+- ⚡ **1-Click Non-Destructive Import**: Import single items or batch-import everything into DSH without mutating your other agents' config files; credentials are safely stored as placeholders.
+- 📦 **Install from Any Format**: Paste raw **JSON / JSONC / TOML** MCP snippets, import from discovered agents, or install Skills from a local directory, single file, Git URL, `zip`/`tar.gz`/`tgz`/`tar` archive, or the bundled catalog (4 MCPs + 3 Skills).
+- 🛡️ **5-Second Undo, Trash & Masked Export**: Toggle, restart, uninstall, or batch-install with a 5-second Undo toast, sidebar Activity Log, soft-delete Trash, and credential-masked list exports.
+
+```mermaid
+flowchart LR
+    EXT["23+ Local AI Agents<br/>Claude Code · Cursor · Codex · WorkBuddy<br/>Antigravity · Gemini · Qwen · Cline..."] -- "Read-only scan" --> HUB["Capability Hub in DSH<br/>To-Import Diff · Search · Masked Secrets · Undo (5s)"]
+    SRC["Install Sources<br/>JSON/JSONC/TOML · Git · zip/tgz<br/>Local Folder/File · Built-in Catalog"] --> HUB
+    HUB -- "1-Click Copy (Originals Untouched)" --> DSH["Active DSH Profile<br/>Enable · Disable · Restart · Export Masked"]
+```
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./assets/screenshots/en/02-other-agents.png" alt="Auto-Discovered Local AI Agents" width="100%" />
+      <p align="center"><sub><strong>23+ Local AI Agents Scanned</strong> — inspect MCP configs &amp; Skill directories across Claude Code, Cursor, Codex, WorkBuddy, Antigravity &amp; more</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./assets/screenshots/en/03-to-import.png" alt="Smart To Import Diff & 1-Click Batch Import" width="100%" />
+      <p align="center"><sub><strong>Smart "To Import" Diff</strong> — highlights capabilities present in other agents but missing in DSH with 1-click batch import</sub></p>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <img src="./assets/screenshots/en/04-install-sources.png" alt="Multi-Format Install Modal" width="100%" />
+  <p><sub><strong>Install from Anywhere</strong> — paste JSON/JSONC/TOML snippets, import from discovered agents, or install from local folder, Git URL, zip/tar archive &amp; built-in catalog</sub></p>
+</div>
+
+---
+
+## 📊 Comparison
+
+| Capability | Capability Hub | Hand-Editing JSON / TOML | Per-Agent Silo Settings |
+| :--- | :---: | :---: | :---: |
+| **Auto-Discovers 23+ Local AI Agents** | ✅ Unified scan + "To Import" diff | ❌ Dig through 20+ dotfiles | ❌ Blind to other tools |
+| **1-Click Batch Import (Non-Destructive)** | ✅ Copies into DSH; originals untouched | ❌ Manual copy & syntax errors | ❌ Re-enter every server |
+| **Secret Safety (Placeholders & Masked Export)** | ✅ Placeholders + masked exports | ❌ Easy to leak plaintext keys | ⚠️ Plaintext configs |
+| **Multi-Format Install (JSON/JSONC/TOML/Git/Archive)** | ✅ Paste snippets, Git, `.zip`/`.tgz`, folders | ❌ Strict single schema | ⚠️ Limited formats |
+| **5-Second Undo, Trash & Activity Log** | ✅ Recover accidental ops instantly | ❌ Gone once deleted | ❌ No rollback |
+| **Cross-Version DSH Compatibility** | ✅ Auto-adapts `0.2.2-rc.5` → `0.4.0+` | ⚠️ Breaks on schema changes | — |
+
+---
+
+## 🚀 Quick Start
+
+> **New to DeepSeek Harness?** Start Web with `npx @deepseek-ai/dsh web` (Node.js ≥ 20). Always install via `dsh plugin add` (not `pnpm add`). Quit DSH Desktop before modifying `--profile desktop`.
+
+### Option 1: Direct GitHub Install (Recommended — prebuilt `lib/` included)
 ```bash
-dsh plugin --profile <profile> add github:sysusicily/dsh-skill-mcp-hub
+# 1. Install directly from GitHub into DeepSeek Harness
+dsh plugin --profile web add github:sysusicily/dsh-skill-mcp-hub
+
+# 2. Launch DSH Web (or restart DSH Desktop)
 dsh web
 ```
+Open **Capability Hub (Skill / MCP)** in the left sidebar to scan your machine and import missing capabilities in 1 click.
 
-本机源码或打过包时也可以用路径 / `.tgz`：
+### Option 2: Zero-CLI Install via DSH UI
+1. Open **Plugins → Add Plugin** in the DSH left sidebar.
+2. Paste `https://github.com/sysusicily/dsh-skill-mcp-hub` and click **Install**.
+3. Open **Capability Hub (Skill / MCP)** in the left sidebar.
 
+### Option 3: From Source (Local Development)
 ```bash
-dsh plugin --profile web add '@sysusicily/dsh-skill-mcp-hub@link:/path/to/dsh-skill-mcp-hub'   # 路径
-dsh plugin --profile web add ./sysusicily-dsh-skill-mcp-hub-<version>.tgz                      # pnpm pack 生成
+git clone https://github.com/sysusicily/dsh-skill-mcp-hub.git
+cd dsh-skill-mcp-hub
+pnpm install && pnpm run build
+dsh plugin --profile web add '@sysusicily/dsh-skill-mcp-hub@link:'"$(pwd)"
 ```
 
-声明的宿主范围是 `engines.dsh`：`>=0.2.2-rc.5`。官方 App `0.2.2-rc.5` 把 MCP 写在 `mcp-manager` 的 `servers` 字典里；`0.2.3` 起才有按服务拆开的配置行（`insert` / `editRow` / `remove`）。插件看宿主有没有这些方法，有就写配置行，没有就改字典；网页端按宿主版本自动适配 `remote:capabilityHub`（`0.4.0+`）与 `remote.capabilityHub`（`0.2.x` / `0.3.x`）。Skill 发现、凭据占位和侧栏入口各版本共用同一套接口。
+---
 
-**从 deepseek-harness 仓库跑（本地开发）时一律用 `pnpm dsh`。** `dsh` 不在 PATH 上，它只是 `@deepseek-ai/dsh` 包提供的 bin；仓库里用 `pnpm dsh` 走 `apps/cli` 源码，版本跟着仓库走，落在上面的范围内即可。所有命令都要在仓库根目录执行：
+## 🔍 23+ Discovered Local AI Agents
+
+Read-only MCP config discovery + Skill discovery (also supports safely uninstalling user-installed external skills while protecting built-in & DSH Bundled skills) across:
+
+> **Claude Code** · **Cursor** · **CodeBuddy CLI** · **WorkBuddy** · **Codex CLI** · **OpenCode** · **Antigravity** · **Gemini** · **OpenClaw** · **GitHub Copilot CLI** · **Kiro** · **Factory Droid** · **Cline CLI** · **Crush** · **Amp** · **Junie** · **Grok Build** · **Mistral Vibe** · **Kilo Code** · **Qwen Code** · **Kimi Code** · **Trae** · **Qoder**
+
+---
+
+## 🏗️ Architecture & Host Compatibility
+
+Automatically adapts across `engines.dsh: >=0.2.2-rc.5`: uses `mcp-manager`'s `servers` map on `0.2.2-rc.5`, per-server rows (`insert` / `editRow` / `remove`) on `0.2.3+`, and adapts `remote:capabilityHub` (`0.4.0+`) vs `remote.capabilityHub` (`0.2.x` / `0.3.x`). Package name is scoped (`@sysusicily/dsh-skill-mcp-hub`) to avoid colliding with unscoped packages in the same profile.
+
+<details>
+<summary><strong>🛠️ Project Structure, Local Dev, Uninstall & Publishing</strong></summary>
+
+```text
+dsh-skill-mcp-hub/
+├── src/
+│   ├── shared/   # Types, JSON/JSONC/TOML parsers, filters, status & credential redaction
+│   ├── host/     # DSH MCP/Skill adapters, 23-agent interop/ scanners, multi-source installer, undo/trash/activity
+│   └── shell/    # React Capability Hub UI (App, Toolbar, SkillDoc, card/list views)
+├── catalog/      # Bundled MCP & Skill catalog (catalog.json + skills/)
+├── tests/        # Vitest unit, interop, install, trash & UI component tests
+└── scripts/      # submit-market.sh
+```
 
 ```bash
-cd /path/to/deepseek-harness
+# Development & build (commit updated lib/ after src/ changes)
+pnpm test && pnpm run build
+
+# Inside deepseek-harness monorepo (use pnpm dsh from repo root)
 pnpm dsh plugin --profile web add '@sysusicily/dsh-skill-mcp-hub@link:/path/to/dsh-skill-mcp-hub'
-pnpm dsh plugin --profile web install   # 之后同步依赖
-pnpm dsh web --profile web
-```
+pnpm dsh plugin --profile web install && pnpm dsh web --profile web
 
-`pnpm add` 只装进 `node_modules`，不会启用宿主插件层，必须用 `dsh plugin add`。`lib/` 随仓库提交：改完源码要 `pnpm run build` 并把 `lib/` 一起提交，否则直装拿到的是旧产物。
-
-包名用 scope 名而不是 `dsh-skill-mcp-hub`，是为了不和 npm 上同名的第三方插件在同一个 profile 里撞依赖。
-
-## 卸载
-
-```bash
+# Uninstall (quit running app first; optional manual cleanup: $DSH_HOME/capability-hub/)
 dsh plugin --profile <profile> remove @sysusicily/dsh-skill-mcp-hub
+
+# Submit to dsh-market (requires gh auth login & committed lib/)
+./scripts/submit-market.sh --dry-run
+./scripts/submit-market.sh
 ```
 
-仓库内开发时同样换成 `pnpm dsh plugin --profile web remove @sysusicily/dsh-skill-mcp-hub`。
+</details>
 
-应用在跑时先完全退出（profile 有写锁）；`DSH_HOME` 要与安装时一致。`remove` 不删 `$DSH_HOME/capability-hub/`（`disabled.json`、`skill-trash/`），需要一并清掉时手动删该目录。
+---
 
-## 推送到 dsh-market
+## 🗺️ Roadmap
 
-dsh-market 本身不收条目，目录来自 [awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)：一个插件一个 YAML（`data/plugins/sysusicily__dsh-skill-mcp-hub.yml`），合并后通常一天内自动收录，不要求先发 npm。
+- [x] Full DSH MCP & Skill lifecycle (enable, disable, restart, uninstall, batch-install, 5s undo)
+- [x] Auto-discovery across 23+ local AI agents with 1-click non-destructive import
+- [x] Multi-format installer (JSON / JSONC / TOML, Git, zip/tar archives, bundled catalog)
+- [ ] Sync presets & shareable team capability bundles
+- [ ] Live MCP health check & tool-schema preview in detail drawer
 
-```bash
-./scripts/submit-market.sh --dry-run   # 检查清单并打印条目，不碰远端
-./scripts/submit-market.sh             # fork → 写条目 → 推送 → 开 PR
-./scripts/submit-market.sh -y          # 跳过确认
-```
+See the [open issues](https://github.com/sysusicily/dsh-skill-mcp-hub/issues) for a full list of proposed features and known issues.
 
-前置：`gh auth login`；先 `pnpm run build`，把 `lib/` 提交并推送，评审看的是 GitHub 上的 `main`。脚本会核对 `dsh.bundle`、仓库创建满 1 天、`dsh-plugin` topic，缺 topic 时自动补。
+---
 
-## 开发
+## 🤝 Contributing
 
-```bash
-pnpm install
-pnpm test
-pnpm run build   # tsc 声明 → lib/；tsdown 打包网页端 lib/client/index.js
-```
+Contributions are welcome and greatly appreciated!
 
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feat/amazing-feature`)
+3. Run `pnpm test && pnpm run build` (commit updated `lib/` with source edits)
+4. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+5. Push to the branch (`git push origin feat/amazing-feature`) and open a Pull Request
 
+---
+
+## 📄 License
+
+Distributed under the [Apache License 2.0](./LICENSE).
+
+---
+
+<div align="center">
+  If <strong>Capability Hub</strong> saves you from hand-editing MCP configs, please consider giving it a ⭐️ on GitHub!
+</div>
