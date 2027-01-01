@@ -13,7 +13,7 @@
   <p>
     <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/stargazers"><img src="https://img.shields.io/github/stars/sysusicily/dsh-skill-mcp-hub?style=flat-square" alt="Stars" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-11654f?style=flat-square" alt="License: Apache-2.0" /></a>
-    <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/releases"><img src="https://img.shields.io/badge/version-0.1.3-0f8a6c?style=flat-square" alt="Version 0.1.3" /></a>
+    <a href="https://www.npmjs.com/package/@sysusicily/dsh-skill-mcp-hub"><img src="https://img.shields.io/npm/v/@sysusicily/dsh-skill-mcp-hub?style=flat-square&color=0f8a6c" alt="npm version" /></a>
     <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-3b5bdb?style=flat-square" alt="DSH >= 0.2.2-rc.5" />
     <img src="https://img.shields.io/badge/覆盖本机_Agent-23%2B-7c3aed?style=flat-square" alt="覆盖 23+ 本机 Agent" />
   </p>
@@ -82,22 +82,27 @@ flowchart LR
 
 > **还没装 DeepSeek Harness？** 在 Node.js ≥ 20 下运行 `npx @deepseek-ai/dsh web` 启动 Web 工作台。请务必用 `dsh plugin add` 安装（`pnpm add` 不会启用插件）。修改 Desktop 插件前请先退出桌面端应用。
 
-### 方式 1：GitHub 一行直装（推荐，仓库已含预构建 `lib/`）
+### 方式 1：npm 包名直装（推荐，支持在 DSH 插件页查看版本与更新）
 ```bash
-# 1. 直接从 GitHub 安装到 DeepSeek Harness
-dsh plugin --profile web add github:sysusicily/dsh-skill-mcp-hub
+# 1. 按包名安装到 DeepSeek Harness
+dsh plugin --profile web add @sysusicily/dsh-skill-mcp-hub
 
 # 2. 启动 DSH Web（桌面端请重启 App）
 dsh web
 ```
 点击左侧栏 **「能力中心「Skill / MCP」」**，即可扫描本机其他 Agent 并一键引入缺失能力。
 
-### 方式 2：DSH 图形界面零命令行安装
+### 方式 2：GitHub 直装（仓库已含预构建 `lib/`）
+```bash
+dsh plugin --profile web add github:sysusicily/dsh-skill-mcp-hub
+```
+
+### 方式 3：DSH 图形界面零命令行安装
 1. 在 DSH 左侧栏点击 **插件 → 添加插件**。
-2. 粘贴 `https://github.com/sysusicily/dsh-skill-mcp-hub` 并点击 **安装**。
+2. 输入 `@sysusicily/dsh-skill-mcp-hub`（或粘贴 `https://github.com/sysusicily/dsh-skill-mcp-hub`）并点击 **安装**。
 3. 在左侧栏打开 **能力中心「Skill / MCP」**。
 
-### 方式 3：从源码本地联调
+### 方式 4：从源码本地联调
 ```bash
 git clone https://github.com/sysusicily/dsh-skill-mcp-hub.git
 cd dsh-skill-mcp-hub
@@ -130,7 +135,7 @@ dsh-skill-mcp-hub/
 │   └── shell/    # React 能力中心界面（App、Toolbar、SkillDoc、卡片/列表视图）
 ├── catalog/      # 内置精选 MCP & Skill 索引（catalog.json + skills/）
 ├── tests/        # Vitest 单元测试、跨工具扫描、安装、回收站与 UI 测试
-└── scripts/      # submit-market.sh
+└── scripts/      # publish-npm.sh, submit-market.sh
 ```
 
 ```bash
@@ -143,6 +148,9 @@ pnpm dsh plugin --profile web install && pnpm dsh web --profile web
 
 # 卸载（先退出运行中的 App；如需彻底清理可手动删 $DSH_HOME/capability-hub/）
 dsh plugin --profile <profile> remove @sysusicily/dsh-skill-mcp-hub
+
+# 一键发布到 npm（自动递增 patch 版本、类型检查、测试、构建并推送）
+./scripts/publish-npm.sh
 
 # 推送到 dsh-market（前置 gh auth login 并推送 lib/）
 ./scripts/submit-market.sh --dry-run

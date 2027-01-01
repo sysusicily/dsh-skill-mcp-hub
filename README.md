@@ -13,7 +13,7 @@
   <p>
     <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/stargazers"><img src="https://img.shields.io/github/stars/sysusicily/dsh-skill-mcp-hub?style=flat-square" alt="Stars" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-11654f?style=flat-square" alt="License: Apache-2.0" /></a>
-    <a href="https://github.com/sysusicily/dsh-skill-mcp-hub/releases"><img src="https://img.shields.io/badge/version-0.1.3-0f8a6c?style=flat-square" alt="Version 0.1.3" /></a>
+    <a href="https://www.npmjs.com/package/@sysusicily/dsh-skill-mcp-hub"><img src="https://img.shields.io/npm/v/@sysusicily/dsh-skill-mcp-hub?style=flat-square&color=0f8a6c" alt="npm version" /></a>
     <img src="https://img.shields.io/badge/DSH-%3E%3D0.2.2--rc.5-3b5bdb?style=flat-square" alt="DSH >= 0.2.2-rc.5" />
     <img src="https://img.shields.io/badge/Agents_Scanned-23%2B-7c3aed?style=flat-square" alt="23+ Agents Scanned" />
   </p>
@@ -82,22 +82,27 @@ flowchart LR
 
 > **New to DeepSeek Harness?** Start Web with `npx @deepseek-ai/dsh web` (Node.js ≥ 20). Always install via `dsh plugin add` (not `pnpm add`). Quit DSH Desktop before modifying `--profile desktop`.
 
-### Option 1: Direct GitHub Install (Recommended — prebuilt `lib/` included)
+### Option 1: Install from npm (Recommended — supports version list & updates in DSH UI)
 ```bash
-# 1. Install directly from GitHub into DeepSeek Harness
-dsh plugin --profile web add github:sysusicily/dsh-skill-mcp-hub
+# 1. Install by package name into DeepSeek Harness
+dsh plugin --profile web add @sysusicily/dsh-skill-mcp-hub
 
 # 2. Launch DSH Web (or restart DSH Desktop)
 dsh web
 ```
 Open **Capability Hub (Skill / MCP)** in the left sidebar to scan your machine and import missing capabilities in 1 click.
 
-### Option 2: Zero-CLI Install via DSH UI
+### Option 2: Direct GitHub Install (prebuilt `lib/` included)
+```bash
+dsh plugin --profile web add github:sysusicily/dsh-skill-mcp-hub
+```
+
+### Option 3: Zero-CLI Install via DSH UI
 1. Open **Plugins → Add Plugin** in the DSH left sidebar.
-2. Paste `https://github.com/sysusicily/dsh-skill-mcp-hub` and click **Install**.
+2. Search/enter `@sysusicily/dsh-skill-mcp-hub` (or paste `https://github.com/sysusicily/dsh-skill-mcp-hub`) and click **Install**.
 3. Open **Capability Hub (Skill / MCP)** in the left sidebar.
 
-### Option 3: From Source (Local Development)
+### Option 4: From Source (Local Development)
 ```bash
 git clone https://github.com/sysusicily/dsh-skill-mcp-hub.git
 cd dsh-skill-mcp-hub
@@ -130,7 +135,7 @@ dsh-skill-mcp-hub/
 │   └── shell/    # React Capability Hub UI (App, Toolbar, SkillDoc, card/list views)
 ├── catalog/      # Bundled MCP & Skill catalog (catalog.json + skills/)
 ├── tests/        # Vitest unit, interop, install, trash & UI component tests
-└── scripts/      # submit-market.sh
+└── scripts/      # publish-npm.sh, submit-market.sh
 ```
 
 ```bash
@@ -143,6 +148,9 @@ pnpm dsh plugin --profile web install && pnpm dsh web --profile web
 
 # Uninstall (quit running app first; optional manual cleanup: $DSH_HOME/capability-hub/)
 dsh plugin --profile <profile> remove @sysusicily/dsh-skill-mcp-hub
+
+# Publish to npm (auto-bumps patch version, typechecks, tests, builds, and publishes)
+./scripts/publish-npm.sh
 
 # Submit to dsh-market (requires gh auth login & committed lib/)
 ./scripts/submit-market.sh --dry-run
